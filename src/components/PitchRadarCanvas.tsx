@@ -144,7 +144,7 @@ export function PitchRadarCanvas({
 
       let prevX: number | null = null;
       let prevY: number | null = null;
-      let latestPt: { x: number; y: number; color: string } | null = null;
+      let latestPt: { x: number; y: number; color: string; time: number } | null = null;
 
       for (let i = 0; i < pts.length; i++) {
         const pt = pts[i];
@@ -182,7 +182,7 @@ export function PitchRadarCanvas({
 
         prevX = x;
         prevY = y;
-        latestPt = { x, y, color };
+        latestPt = { x, y, color, time: pt.time };
       }
 
       // Playhead vertical subtle line
@@ -194,7 +194,7 @@ export function PitchRadarCanvas({
       ctx.stroke();
 
       // Glowing live dot at playhead
-      if (latestPt && now - (pts[pts.length - 1]?.time ?? 0) < 220) {
+      if (latestPt && now - latestPt.time < 220) {
         ctx.save();
         ctx.fillStyle = latestPt.color;
         ctx.shadowColor = latestPt.color;

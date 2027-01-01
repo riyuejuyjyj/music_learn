@@ -127,6 +127,7 @@ export function PracticeStudioView({
   const currentCentsRef = useRef<number[]>([]);
   const recentCueCentsRef = useRef<number[]>([]);
   const holdAccumMsRef = useRef(0);
+  const baselineVoicedMsRef = useRef(0);
   const lastFrameTimeRef = useRef(0);
   const stepStartTimeRef = useRef(0);
   const advancingRef = useRef(false);
@@ -259,6 +260,7 @@ export function PracticeStudioView({
       currentCentsRef.current = [];
       recentCueCentsRef.current = [];
       holdAccumMsRef.current = 0;
+      baselineVoicedMsRef.current = 0;
       setHoldProgress(0);
       setStuckSeconds(0);
 
@@ -351,7 +353,16 @@ export function PracticeStudioView({
           if (recentCueCentsRef.current.length > 24) {
             recentCueCentsRef.current.shift();
           }
-          setLiveCue(evaluateLiveCoachingCue(recentCueCentsRef.current, TOLERANCE_CENTS));
+          const baseCue = evaluateLiveCoachingCue(recentCueCentsRef.current, TOLERANCE_CENTS);
+          // Beginner "Aha!" cue: loud volume does NOT raise pitch!
+          if (baseCue.kind === 'flat' && frame.rms > 0.045 && cents < -35) {
+            setLiveCue({
+              kind: 'flat',
+              text: `声音已经够大啦！音高不是靠喊大声，而是把音调轻轻往高“爬半格”（当前 ${midiToNoteName(frame.smoothedMidi)} → 目标 ${step.noteName} ↑）`,
+            });
+          } else {
+            setLiveCue(baseCue);
+          }
         }
 
         if (Math.abs(cents) <= TOLERANCE_CENTS) {
@@ -361,12 +372,26 @@ export function PracticeStudioView({
           holdAccumMsRef.current = Math.max(0, holdAccumMsRef.current - dt * 0.45);
         }
 
-        const targetMs = step.holdSec * 1000;
-        const prog = Math.min(1, holdAccumMsRef.current / targetMs);
-        setHoldProgress(prog);
+        if (isBaselineMode) {
+          // Baseline is an X-ray assessment, not a pass/fail gate:
+          // record 2.0s of real voiced singing (or 1.0s in-tune) and auto-advance!
+          baselineVoicedMsRef.current += dt;
+          const baseProg = Math.min(
+            1,
+            Math.max(holdAccumMsRef.current / 1000, baselineVoicedMsRef.current / 2000)
+          );
+          setHoldProgress(baseProg);
+          if (baseProg >= 1) {
+            commitCurrentStepAndAdvance(holdAccumMsRef.current >= 900);
+          }
+        } else {
+          const targetMs = step.holdSec * 1000;
+          const prog = Math.min(1, holdAccumMsRef.current / targetMs);
+          setHoldProgress(prog);
 
-        if (drill.mode === 'hold' && prog >= 1) {
-          commitCurrentStepAndAdvance(true);
+          if (drill.mode === 'hold' && prog >= 1) {
+            commitCurrentStepAndAdvance(true);
+          }
         }
       } else {
         setLiveVoiced(false);
@@ -392,6 +417,7 @@ export function PracticeStudioView({
     currentCentsRef.current = [];
     recentCueCentsRef.current = [];
     holdAccumMsRef.current = 0;
+    baselineVoicedMsRef.current = 0;
     radarPointsRef.current = [];
     lastFrameTimeRef.current = 0;
     setStepIdx(0);
@@ -664,6 +690,13 @@ export function PracticeStudioView({
               </motion.div>
             )}
 
+            {/* Baseline explanation banner */}
+            {isBaselineMode && (
+              <div className="rounded-xl border border-cyan-500/35 bg-cyan-950/30 px-3.5 py-2 text-xs text-cyan-200">
+                基线摸底无需唱准才过关：照着参考音如实唱满 <strong>2 秒</strong> 即自动记录真实数据并进入下一音（不用喊大声，轻松唱即可）。
+              </div>
+            )}
+
             {/* 60fps Pitch Radar */}
             <PitchRadarCanvas
               pointsRef={radarPointsRef}
@@ -682,7 +715,7 @@ export function PracticeStudioView({
               targetJianpu={currentStep.jianpu}
               rms={liveRms}
               holdProgress={holdProgress}
-              holdTargetSec={currentStep.holdSec}
+              holdTargetSec={isBaselineMode ? 2.0 : currentStep.holdSec}
               toleranceCents={TOLERANCE_CENTS}
             />
 
