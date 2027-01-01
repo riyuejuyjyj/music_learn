@@ -1,6 +1,6 @@
 import { DEFAULT_VOCAL_RANGE, type VocalRange } from '@/audio/musicTheory';
 import type { AcousticReport } from '@/audio/acousticAnalyzer';
-import type { LessonPrescription } from '@/data/curriculum';
+import type { LessonPrescription, MelodySong } from '@/data/curriculum';
 
 export interface UserProfile {
   onboardingCompleted: boolean;
@@ -51,6 +51,7 @@ const KEYS = {
   RECORDS: 'avc_records_v1',
   CHAT: 'avc_chat_v1',
   SETTINGS: 'avc_settings_v1',
+  CUSTOM_SONGS: 'avc_custom_songs_v1',
 } as const;
 
 export function getDefaultSettings(): AppSettings {
@@ -162,6 +163,21 @@ export function loadChatHistory(): CoachChatMessage[] {
 
 export function saveChatHistory(messages: CoachChatMessage[]): void {
   localStorage.setItem(KEYS.CHAT, JSON.stringify(messages.slice(-40)));
+}
+
+export function loadCustomSongs(): MelodySong[] {
+  try {
+    const raw = localStorage.getItem(KEYS.CUSTOM_SONGS);
+    if (!raw) return [];
+    const arr = JSON.parse(raw) as MelodySong[];
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomSongs(songs: MelodySong[]): void {
+  localStorage.setItem(KEYS.CUSTOM_SONGS, JSON.stringify(songs.slice(0, 30)));
 }
 
 export function clearAllUserData(): void {

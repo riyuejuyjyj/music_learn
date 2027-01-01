@@ -1,20 +1,25 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { Music2, Play, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { Music2, Play, Plus, SlidersHorizontal, Sparkles, Trash2 } from 'lucide-react';
 import { classifyVoiceTypeZh, midiToNoteName, type VocalRange } from '@/audio/musicTheory';
 import {
   BEGINNER_MELODIES,
   FREE_PRESCRIPTIONS,
+  parseJianpuChorus,
   type LessonPrescription,
+  type MelodySong,
 } from '@/data/curriculum';
 import { VocalRangeFinder } from '@/components/VocalRangeFinder';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input, Textarea } from '@/components/ui/input';
 
 interface FreePracticeViewProps {
   vocalRange: VocalRange;
   echoCancellation: boolean;
+  customSongs: MelodySong[];
+  onSaveCustomSongs: (songs: MelodySong[]) => void;
   onUpdateRange: (range: VocalRange) => void;
   onStartDrill: (prescription: LessonPrescription) => void;
   initialShowRangeFinder?: boolean;
@@ -23,12 +28,53 @@ interface FreePracticeViewProps {
 export function FreePracticeView({
   vocalRange,
   echoCancellation,
+  customSongs,
+  onSaveCustomSongs,
   onUpdateRange,
   onStartDrill,
   initialShowRangeFinder = false,
 }: FreePracticeViewProps) {
   const [showRangeFinder, setShowRangeFinder] = useState(initialShowRangeFinder);
   const [melodyTempo, setMelodyTempo] = useState<0.75 | 1.0>(0.75);
+  const [showAddChorus, setShowAddChorus] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [newBpm, setNewBpm] = useState('76');
+  const [newJianpu, setNewJianpu] = useState("3 5 6 5 3 2 1 - 2 3 5 6 5 -");
+  const [newLyrics, setNewLyrics] = useState('');
+
+  const parsedPreview = useMemo(
+    () => parseJianpuChorus(newJianpu, newLyrics),
+    [newJianpu, newLyrics]
+  );
+
+  const allSongs = useMemo(
+    () => [...customSongs, ...BEGINNER_MELODIES],
+    [customSongs]
+  );
+
+  const handleAddCustomSong = () => {
+    const title = newTitle.trim();
+    if (!title || parsedPreview.length < 3) return;
+    const bpmNum = Math.max(50, Math.min(140, Math.round(Number(newBpm) || 76)));
+    const song: MelodySong = {
+      id: `custom_${Date.now()}`,
+      title: title.includes('副歌') ? title : `${title}（自建副歌）`,
+      subtitle: newJianpu.trim().slice(0, 40),
+      bpm: bpmNum,
+      difficulty: '巩固',
+      description: `自建简谱副歌（共 ${parsedPreview.length} 音，${bpmNum} BPM），已自动按个人音域移调。`,
+      isCustom: true,
+      notes: parsedPreview,
+    };
+    onSaveCustomSongs([song, ...customSongs]);
+    setNewTitle('');
+    setNewLyrics('');
+    setShowAddChorus(false);
+  };
+
+  const handleDeleteCustomSong = (id: string) => {
+    onSaveCustomSongs(customSongs.filter((s) => s.id !== id));
+  };
 
   const launchMelody = (songId: string, title: string, desc: string) => {
     const rx: LessonPrescription = {
@@ -127,19 +173,19 @@ export function FreePracticeView({
         </div>
       </div>
 
-      {/* L4 Classic Short Melodies */}
+      {/* L4 Classic Short Melodies & Choruses */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-slate-100 flex items-center gap-2">
               <Music2 className="h-4 w-4 text-cyan-400" />
-              L4 简谱短乐句曲库（按音域一键适配）
+              L4 简谱副歌与短乐句曲库（共 {allSongs.length} 首 · 一键适配音域）
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              支持 0.75x 慢速 / 1.0x 原速、节拍器与练前升降调微调
+              支持 0.75x 慢速 / 1.0x 原速、节拍器、自动移调，也可随时导入你想唱的简谱副歌
             </p>
           </div>
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <Button
               size="sm"
               variant={melodyTempo === 0.75 ? 'default' : 'outline'}
@@ -154,11 +200,88 @@ export function FreePracticeView({
             >
               1.0x 原速
             </Button>
+            <Button
+              size="sm"
+              variant="ai"
+              onClick={() => setShowAddChorus((v) => !v)}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {showAddChorus ? '收起导入' : '添加简谱副歌'}
+            </Button>
           </div>
         </div>
 
+        {/* Custom Jianpu Chorus Importer */}
+        {showAddChorus && (
+          <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
+            <Card className="border-indigo-500/40 bg-indigo-950/20">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm text-indigo-200">
+                  导入任意歌曲的简谱副歌（存本机浏览器，无需 MP3）
+                </CardTitle>
+                <CardDescription>
+                  空格分隔音符：<code>1~7</code> 中音，<code>1&apos;</code> 高八度，<code>5,</code> 低八度，<code>-</code> 延长一拍，支持 <code>#4</code> / <code>b7</code>。
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div className="sm:col-span-2 space-y-1">
+                    <label className="text-xs text-slate-300">歌名 / 副歌名称</label>
+                    <Input
+                      value={newTitle}
+                      onChange={(e) => setNewTitle(e.target.value)}
+                      placeholder="例如：后来（副歌）"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="text-xs text-slate-300">速度 (BPM)</label>
+                    <Input
+                      type="number"
+                      min={50}
+                      max={140}
+                      value={newBpm}
+                      onChange={(e) => setNewBpm(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-slate-300">
+                    数字简谱（已识别 <strong className="text-emerald-300">{parsedPreview.length}</strong> 个音符）
+                  </label>
+                  <Textarea
+                    value={newJianpu}
+                    onChange={(e) => setNewJianpu(e.target.value)}
+                    placeholder="例如：5, 1 3 5 - 6 5 3 2 1 -"
+                    className="font-mono text-xs min-h-[64px]"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs text-slate-300">对应歌词（选填，按字顺序自动对齐简谱）</label>
+                  <Input
+                    value={newLyrics}
+                    onChange={(e) => setNewLyrics(e.target.value)}
+                    placeholder="例如：后来我总算学会了如何去爱"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="ghost" onClick={() => setShowAddChorus(false)}>
+                    取消
+                  </Button>
+                  <Button
+                    size="sm"
+                    disabled={!newTitle.trim() || parsedPreview.length < 3}
+                    onClick={handleAddCustomSong}
+                  >
+                    保存到我的 L4 曲库
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {BEGINNER_MELODIES.map((song) => (
+          {allSongs.map((song) => (
             <Card
               key={song.id}
               className="border-slate-800/90 hover:border-cyan-500/40 transition-colors"
@@ -167,17 +290,31 @@ export function FreePracticeView({
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <div className="font-semibold text-slate-50">{song.title}</div>
-                    <Badge
-                      variant={
-                        song.difficulty === '入门'
-                          ? 'default'
-                          : song.difficulty === '巩固'
-                          ? 'ai'
-                          : 'warning'
-                      }
-                    >
-                      {song.difficulty}
-                    </Badge>
+                    <div className="flex items-center gap-1.5">
+                      {song.isCustom && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCustomSong(song.id)}
+                          title="删除自建副歌"
+                          className="text-slate-500 hover:text-rose-400 cursor-pointer p-1"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      <Badge
+                        variant={
+                          song.isCustom
+                            ? 'ai'
+                            : song.difficulty === '入门'
+                            ? 'default'
+                            : song.difficulty === '巩固'
+                            ? 'ai'
+                            : 'warning'
+                        }
+                      >
+                        {song.isCustom ? '自建' : song.difficulty}
+                      </Badge>
+                    </div>
                   </div>
                   <div className="text-xs font-mono text-emerald-300/90">{song.subtitle}</div>
                   <p className="text-xs text-slate-400 leading-relaxed">{song.description}</p>

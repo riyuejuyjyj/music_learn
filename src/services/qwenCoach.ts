@@ -484,7 +484,7 @@ const SYSTEM_PROMPT = `你是一位极具耐心、温暖专业、擅长教「五
    - "L1": 单音模唱稳音（customOffsets 为相对主音的半音数组如 [0,2,4,5]，holdSec 建议 1.2~1.8）
    - "L2": 音程爬坡（intervals 为半音跨度数组，仅从 2=大二度, 3=小三度, 4=大三度, 5=纯四度, 7=纯五度 中选 2~4 个）
    - "L3": 五声音阶上下行（customOffsets 如 [0,2,4,7,9,7,4,2,0]，holdSec 建议 0.9~1.2）
-   - "L4": 简谱短乐句实战（songId 必须从 "twinkle"小星星 / "ode_to_joy"欢乐颂 / "two_tigers"两只老虎 / "jasmine"茉莉花 / "farewell"送别 中选；tempoRate 选 0.75 或 1.0；transposeOffset 为 -4~+4 整数）`;
+   - "L4": 简谱短乐句/副歌实战（songId 必须从 "twinkle"小星星 / "ode_to_joy"欢乐颂 / "two_tigers"两只老虎 / "jasmine"茉莉花副歌 / "farewell"送别副歌 / "auld_lang_syne"友谊地久天长副歌 / "kangding"康定情歌副歌 / "amazing_grace"奇异恩典副歌 / "edelweiss"雪绒花副歌 / "pop_ballad_1645"流行抒情副歌 中选；tempoRate 选 0.75 或 1.0；transposeOffset 为 -4~+4 整数）`;
 
 async function callQwenStream(
   messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,

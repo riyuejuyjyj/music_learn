@@ -28,7 +28,7 @@ import {
 import { MicEngine, type MicFrame } from '@/audio/micEngine';
 import { midiToNoteName } from '@/audio/musicTheory';
 import { pianoSynth } from '@/audio/pianoSynth';
-import { buildDrillFromPrescription, type LessonPrescription } from '@/data/curriculum';
+import { buildDrillFromPrescription, type LessonPrescription, type MelodySong } from '@/data/curriculum';
 import { diagnoseReportWithAI } from '@/services/qwenCoach';
 import type { AppSettings, PracticeRecord, UserProfile } from '@/services/storage';
 import { CentsMeter } from '@/components/CentsMeter';
@@ -45,6 +45,7 @@ interface PracticeStudioViewProps {
   profile: UserProfile;
   records: PracticeRecord[];
   settings: AppSettings;
+  customSongs?: MelodySong[];
   onComplete: (report: AcousticReport, aiDiagnosis?: string, aiNextDrill?: LessonPrescription) => void;
   onLaunchPrescription: (next: LessonPrescription) => void;
   onAskCoach: (initialPrompt: string) => void;
@@ -61,6 +62,7 @@ export function PracticeStudioView({
   profile,
   records,
   settings,
+  customSongs = [],
   onComplete,
   onLaunchPrescription,
   onAskCoach,
@@ -99,11 +101,16 @@ export function PracticeStudioView({
 
   const drill = useMemo(
     () =>
-      buildDrillFromPrescription(prescription, profile.vocalRange, {
-        transposeOffset,
-        tempoRate,
-      }),
-    [prescription, profile.vocalRange, transposeOffset, tempoRate]
+      buildDrillFromPrescription(
+        prescription,
+        profile.vocalRange,
+        {
+          transposeOffset,
+          tempoRate,
+        },
+        customSongs
+      ),
+    [prescription, profile.vocalRange, transposeOffset, tempoRate, customSongs]
   );
 
   const currentStep = drill.steps[Math.min(stepIdx, drill.steps.length - 1)];

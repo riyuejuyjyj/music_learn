@@ -5,7 +5,11 @@ import {
   sanitizeLessonPlan,
   sanitizePrescription,
 } from '@/services/qwenCoach';
-import { buildDrillFromPrescription } from '@/data/curriculum';
+import {
+  BEGINNER_MELODIES,
+  buildDrillFromPrescription,
+  parseJianpuChorus,
+} from '@/data/curriculum';
 import { DEFAULT_VOCAL_RANGE } from '@/audio/musicTheory';
 
 describe('AI Coach Prescription Parser & Fallback', () => {
@@ -40,5 +44,32 @@ describe('AI Coach Prescription Parser & Fallback', () => {
       lessons: [{ title: '单音', stage: 'L1', customOffsets: [0, 2, 4] }],
     });
     expect(sanitized?.lessons[0].stage).toBe('L1');
+  });
+
+  it('parses custom jianpu chorus notation and builds all L4 songbook drills', () => {
+    const parsed = parseJianpuChorus("5, 1 3 5 - b7 1'", '奇异恩典甘甜');
+    expect(parsed.length).toBe(6);
+    expect(parsed[0]).toEqual({ offset: -5, beats: 1.5, lyric: '奇' });
+    expect(parsed[3]).toEqual({ offset: 7, beats: 2.5, lyric: '典' });
+    expect(parsed[4].offset).toBe(10); // b7
+    expect(parsed[5].offset).toBe(12); // 1'
+
+    expect(BEGINNER_MELODIES.length).toBe(10);
+    for (const song of BEGINNER_MELODIES) {
+      const drill = buildDrillFromPrescription(
+        {
+          id: `t_${song.id}`,
+          title: song.title,
+          stage: 'L4',
+          goal: song.description,
+          coachingTip: '',
+          breathingCue: '',
+          songId: song.id,
+          estimatedMinutes: 3,
+        },
+        DEFAULT_VOCAL_RANGE
+      );
+      expect(drill.steps.length).toBe(song.notes.length);
+    }
   });
 });

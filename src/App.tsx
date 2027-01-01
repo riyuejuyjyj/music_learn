@@ -10,16 +10,18 @@ import {
 } from 'lucide-react';
 import type { AcousticReport } from '@/audio/acousticAnalyzer';
 import type { VocalRange } from '@/audio/musicTheory';
-import type { LessonPrescription } from '@/data/curriculum';
+import type { LessonPrescription, MelodySong } from '@/data/curriculum';
 import { generateLocalAdaptivePlan } from '@/services/qwenCoach';
 import {
   clearAllUserData,
   loadChatHistory,
+  loadCustomSongs,
   loadLessonPlan,
   loadPracticeRecords,
   loadProfile,
   loadSettings,
   saveChatHistory,
+  saveCustomSongs,
   saveLessonPlan,
   savePracticeRecord,
   saveProfile,
@@ -61,6 +63,7 @@ export default function App() {
   });
   const [records, setRecords] = useState<PracticeRecord[]>(() => loadPracticeRecords());
   const [chatMessages, setChatMessages] = useState<CoachChatMessage[]>(() => loadChatHistory());
+  const [customSongs, setCustomSongs] = useState<MelodySong[]>(() => loadCustomSongs());
 
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [activeDrill, setActiveDrill] = useState<LessonPrescription | null>(null);
@@ -132,6 +135,11 @@ export default function App() {
   const handleUpdateChat = (msgs: CoachChatMessage[]) => {
     setChatMessages(msgs);
     saveChatHistory(msgs);
+  };
+
+  const handleSaveCustomSongs = (songs: MelodySong[]) => {
+    setCustomSongs(songs);
+    saveCustomSongs(songs);
   };
 
   const handleResetAllData = () => {
@@ -236,6 +244,7 @@ export default function App() {
             profile={profile}
             records={records}
             settings={settings}
+            customSongs={customSongs}
             onComplete={handlePracticeComplete}
             onLaunchPrescription={(next) => setActiveDrill(next)}
             onAskCoach={(prompt) => {
@@ -278,6 +287,8 @@ export default function App() {
                 <FreePracticeView
                   vocalRange={profile.vocalRange}
                   echoCancellation={settings.echoCancellation}
+                  customSongs={customSongs}
+                  onSaveCustomSongs={handleSaveCustomSongs}
                   onUpdateRange={handleUpdateRange}
                   onStartDrill={(rx) => setActiveDrill(rx)}
                   initialShowRangeFinder={openRangeInFree}

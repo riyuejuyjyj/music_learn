@@ -20,6 +20,7 @@ export interface MelodySong {
   bpm: number;
   difficulty: '入门' | '巩固' | '进阶';
   description: string;
+  isCustom?: boolean;
   notes: MelodyNoteSpec[];
 }
 
@@ -99,7 +100,7 @@ export const BEGINNER_MELODIES: MelodySong[] = [
   },
   {
     id: 'jasmine',
-    title: '茉莉花（选段）',
+    title: '茉莉花（副歌）',
     subtitle: '3 3 5 6 1\' 6 5 — 五声音阶实战',
     bpm: 76,
     difficulty: '巩固',
@@ -124,10 +125,10 @@ export const BEGINNER_MELODIES: MelodySong[] = [
   },
   {
     id: 'farewell',
-    title: '送别（选段）',
-    subtitle: '5 3 5 1\' 6 1\' 5 — 流行抒情气息练习',
+    title: '送别（副歌）',
+    subtitle: '5 3 5 1\' 6 1\' 5 — 抒情长音气息练习',
     bpm: 72,
-    difficulty: '进阶',
+    difficulty: '巩固',
     description: '慢速抒情长音，专攻长音稳定度与中音到高音的平滑连接。',
     notes: [
       { offset: 7, beats: 2.0, lyric: '长' },
@@ -145,7 +146,201 @@ export const BEGINNER_MELODIES: MelodySong[] = [
       { offset: 0, beats: 3.0, lyric: '风' },
     ],
   },
+  {
+    id: 'auld_lang_syne',
+    title: '友谊地久天长（副歌）',
+    subtitle: '5, 1 1 1 3 2 1 2 3 — 经典低音起唱与上行',
+    bpm: 74,
+    difficulty: '巩固',
+    description: '从低音 5, 稳稳切入主音 1，训练低中音衔接与温暖饱满的抒情共鸣。',
+    notes: [
+      { offset: -5, beats: 1.5, lyric: '怎' },
+      { offset: 0, beats: 2.0, lyric: '能' },
+      { offset: 0, beats: 1.0, lyric: '忘' },
+      { offset: 0, beats: 1.5, lyric: '记' },
+      { offset: 4, beats: 1.5, lyric: '旧' },
+      { offset: 2, beats: 2.0, lyric: '日' },
+      { offset: 0, beats: 1.0, lyric: '朋' },
+      { offset: 2, beats: 1.5, lyric: '友' },
+      { offset: 4, beats: 1.5, lyric: '心' },
+      { offset: 0, beats: 1.5, lyric: '中' },
+      { offset: 0, beats: 1.5, lyric: '能' },
+      { offset: 4, beats: 1.5, lyric: '不' },
+      { offset: 7, beats: 1.5, lyric: '怀' },
+      { offset: 9, beats: 3.0, lyric: '想' },
+    ],
+  },
+  {
+    id: 'kangding',
+    title: '康定情歌（副歌）',
+    subtitle: '6 6 6 5 6 1\' 6 — 经典五声节奏副歌',
+    bpm: 84,
+    difficulty: '巩固',
+    description: '明快上口的五声民歌副歌，专攻轻盈咬字与高音 1\' 的轻松点触。',
+    notes: [
+      { offset: 9, beats: 1.5, lyric: '跑' },
+      { offset: 9, beats: 1.5, lyric: '马' },
+      { offset: 9, beats: 1.5, lyric: '溜' },
+      { offset: 7, beats: 1.0, lyric: '溜' },
+      { offset: 9, beats: 1.0, lyric: '的' },
+      { offset: 12, beats: 1.5, lyric: '山' },
+      { offset: 9, beats: 2.5, lyric: '上' },
+      { offset: 9, beats: 1.5, lyric: '一' },
+      { offset: 7, beats: 1.5, lyric: '朵' },
+      { offset: 4, beats: 1.5, lyric: '溜' },
+      { offset: 7, beats: 1.0, lyric: '溜' },
+      { offset: 9, beats: 1.0, lyric: '的' },
+      { offset: 7, beats: 1.5, lyric: '云' },
+      { offset: 4, beats: 2.5, lyric: '哟' },
+    ],
+  },
+  {
+    id: 'amazing_grace',
+    title: '奇异恩典（副歌）',
+    subtitle: '5, 1 3 1 3 2 1 6, 5, — 宽广气息与大跳',
+    bpm: 68,
+    difficulty: '进阶',
+    description: '欧美声乐教学最经典的五声慢板副歌，训练三度/四度大跳不断气。',
+    notes: [
+      { offset: -5, beats: 1.5, lyric: '奇' },
+      { offset: 0, beats: 2.5, lyric: '异' },
+      { offset: 4, beats: 1.0, lyric: '恩' },
+      { offset: 0, beats: 1.0, lyric: '典' },
+      { offset: 4, beats: 2.5, lyric: '何' },
+      { offset: 2, beats: 1.5, lyric: '等' },
+      { offset: 0, beats: 2.5, lyric: '甘' },
+      { offset: -3, beats: 1.5, lyric: '甜' },
+      { offset: -5, beats: 2.5, lyric: '我' },
+      { offset: -5, beats: 1.5, lyric: '罪' },
+      { offset: 0, beats: 2.5, lyric: '已' },
+      { offset: 4, beats: 1.0, lyric: '得' },
+      { offset: 0, beats: 1.0, lyric: '赦' },
+      { offset: 4, beats: 2.5, lyric: '免' },
+      { offset: 2, beats: 1.5, lyric: '重' },
+      { offset: 7, beats: 3.0, lyric: '生' },
+    ],
+  },
+  {
+    id: 'edelweiss',
+    title: '雪绒花（副歌）',
+    subtitle: '3 5 2\' 1\' 5 4 3 — 华尔兹高音跨越',
+    bpm: 74,
+    difficulty: '进阶',
+    description: '优美三拍子经典副歌，攻克 5→2\' 五度上行轻声高音与柔和落音。',
+    notes: [
+      { offset: 4, beats: 2.0, lyric: '雪' },
+      { offset: 7, beats: 1.5, lyric: '绒' },
+      { offset: 14, beats: 2.5, lyric: '花' },
+      { offset: 12, beats: 2.0, lyric: '雪' },
+      { offset: 7, beats: 1.5, lyric: '绒' },
+      { offset: 5, beats: 2.5, lyric: '花' },
+      { offset: 4, beats: 1.5, lyric: '每' },
+      { offset: 4, beats: 1.5, lyric: '天' },
+      { offset: 4, beats: 1.5, lyric: '清' },
+      { offset: 5, beats: 1.5, lyric: '晨' },
+      { offset: 7, beats: 1.5, lyric: '迎' },
+      { offset: 9, beats: 2.0, lyric: '接' },
+      { offset: 7, beats: 3.0, lyric: '我' },
+    ],
+  },
+  {
+    id: 'pop_ballad_1645',
+    title: '流行抒情副歌（1-3-5-6 经典走向）',
+    subtitle: '3 5 6 5 3 2 1 · 2 3 5 6 5 — KTV 通用副歌训练',
+    bpm: 76,
+    difficulty: '进阶',
+    description: '融合华语抒情歌最常见的副歌旋律走向与收尾下行，唱稳即可迁移多首 KTV 情歌。',
+    notes: [
+      { offset: 4, beats: 1.5, lyric: '微' },
+      { offset: 7, beats: 1.5, lyric: '风' },
+      { offset: 9, beats: 2.0, lyric: '吹' },
+      { offset: 7, beats: 1.5, lyric: '过' },
+      { offset: 4, beats: 1.5, lyric: '熟' },
+      { offset: 2, beats: 1.5, lyric: '悉' },
+      { offset: 0, beats: 2.5, lyric: '街' },
+      { offset: 2, beats: 1.5, lyric: '口' },
+      { offset: 4, beats: 1.5, lyric: '回' },
+      { offset: 7, beats: 2.0, lyric: '忆' },
+      { offset: 9, beats: 1.5, lyric: '悄' },
+      { offset: 7, beats: 2.5, lyric: '悄' },
+      { offset: 4, beats: 1.5, lyric: '落' },
+      { offset: 2, beats: 1.5, lyric: '心' },
+      { offset: 0, beats: 3.0, lyric: '头' },
+    ],
+  },
 ];
+
+const JIANPU_DEGREE_TO_SEMITONE: Record<string, number> = {
+  '1': 0,
+  '2': 2,
+  '3': 4,
+  '4': 5,
+  '5': 7,
+  '6': 9,
+  '7': 11,
+};
+
+/**
+ * Parse a user-provided jianpu chorus string (e.g. "5, 1 2 3 5 - 6 1'") and optional lyrics
+ * into MelodyNoteSpec[] so any song chorus can be sung with 60fps radar & auto-transposition.
+ */
+export function parseJianpuChorus(
+  jianpuText: string,
+  lyricsText = ''
+): MelodyNoteSpec[] {
+  const cleanedTokens = jianpuText
+    .replace(/[|｜/\\，。、；;]/g, ' ')
+    .replace(/’/g, "'")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  const lyricChars = lyricsText
+    .replace(/[\s，。！？、,.!?;；：:()（）【】《》\-—]/g, '')
+    .split('');
+
+  const notes: MelodyNoteSpec[] = [];
+  let lyricIdx = 0;
+
+  for (const token of cleanedTokens) {
+    if (token === '-' || token === '—') {
+      if (notes.length > 0) {
+        notes[notes.length - 1].beats = Math.min(4.5, notes[notes.length - 1].beats + 1.0);
+      }
+      continue;
+    }
+    if (token === '0') continue;
+
+    // Optional explicit beat suffix like "5:2" or "1':1.5"
+    const [notePart, beatPart] = token.split(':');
+    const m = /^([#b♯♭]?)([1-7])(['’,，]*)$/.exec(notePart);
+    if (!m) continue;
+
+    const acc = m[1];
+    const deg = m[2];
+    const marks = m[3];
+
+    let offset = JIANPU_DEGREE_TO_SEMITONE[deg];
+    if (acc === '#' || acc === '♯') offset += 1;
+    if (acc === 'b' || acc === '♭') offset -= 1;
+
+    for (const ch of marks) {
+      if (ch === "'" || ch === '’') offset += 12;
+      if (ch === ',' || ch === '，') offset -= 12;
+    }
+
+    const parsedBeat = beatPart ? Number(beatPart) : 1.5;
+    const beats = Number.isFinite(parsedBeat) && parsedBeat >= 0.5 && parsedBeat <= 4.5
+      ? parsedBeat
+      : 1.5;
+
+    const lyric = lyricChars[lyricIdx] ?? deg;
+    lyricIdx++;
+    notes.push({ offset, beats, lyric });
+  }
+
+  return notes.slice(0, 48);
+}
 
 export interface LessonPrescription {
   id: string;
@@ -200,14 +395,16 @@ export const STRUGGLE_OPTIONS = [
 export function buildDrillFromPrescription(
   prescription: LessonPrescription,
   vocalRange: VocalRange,
-  override?: { transposeOffset?: number; tempoRate?: 0.75 | 1.0 }
+  override?: { transposeOffset?: number; tempoRate?: 0.75 | 1.0 },
+  customSongs: MelodySong[] = []
 ): ExecutableDrill {
   const transposeOffset = override?.transposeOffset ?? prescription.transposeOffset ?? 0;
   const tempoRate = override?.tempoRate ?? prescription.tempoRate ?? 1.0;
 
   if (prescription.stage === 'L4') {
+    const allSongs = [...customSongs, ...BEGINNER_MELODIES];
     const song =
-      BEGINNER_MELODIES.find((s) => s.id === prescription.songId) ?? BEGINNER_MELODIES[0];
+      allSongs.find((s) => s.id === prescription.songId) ?? BEGINNER_MELODIES[0];
     const offsets = song.notes.map((n) => n.offset);
     const tonicMidi = transposeForRange(offsets, vocalRange, transposeOffset);
     const secPerBeat = 60 / song.bpm / tempoRate;
