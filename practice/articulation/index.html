@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>呼吸和口形 · 音准私教</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#06111c;color:#f2f9ff;font:16px/1.6 "Microsoft YaHei",sans-serif}
+main:has(#clip[src="breathing.mp4"]){max-width:max(320px,calc((100dvh - 220px) * 1.333))}main{width:min(1120px,96%,max(640px, calc((100vh - 164px) * 1.77778)));margin:3vh auto}
+video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0a1827;border-radius:16px}
+nav,section{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 0}
+section{padding-top:0}
+button{border-radius:12px;min-height:46px;padding:8px 20px;background:#132c3e;color:inherit;border:1px solid #274156;font:inherit;cursor:pointer}
+button[aria-pressed=true]{background:#67f0ed;border-color:transparent;color:#09212d;font-weight:bold}
+button:hover,button:focus-visible{outline:2px solid #67f0ed}
+label{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+input{width:19px;height:19px;accent-color:#67f0ed}
+span{color:#adcad9}
+#tip{margin-left:auto}
+@media(max-width:720px){button{padding:7px 12px}nav button:last-child{grid-column:1/-1}nav{display:grid;grid-template-columns:1fr 1fr}main{margin:12px auto}#tip{margin:0;flex-basis:100%}}
+</style>
+<main>
+<video id="clip" poster="u.jpg" src="vowels.mp4" controls playsinline preload="metadata" aria-label="呜和啊的嘴形、舌面、呼气与声带慢动作示范"></video>
+<nav aria-label="选择片段">
+<button aria-pressed="true">口形合集</button><button aria-pressed="false">只练「呜」</button><button aria-pressed="false">只练「啊」</button><button aria-pressed="false">连起来练</button>
+<button aria-pressed="false">腹部怎么用？跟练 20 秒</button></nav>
+<section>
+<button id="slow" aria-pressed="false">半速播放</button>
+<label><input type="checkbox" id="loop">循环当前片段</label>
+<span id="tip" role="status">先看左侧嘴形，再跟着示范轻声试一次。</span>
+</section>
+</main>
+<script>
+const video=document.querySelector('video'), slow=document.querySelector('#slow'),
+  loop=document.querySelector('#loop'), tip=document.querySelector('#tip');
+
+const clips=['vowels.mp4','u.mp4','a.mp4','ua.mp4','breathing.mp4'];
+const tips=['先看左侧嘴形，再跟着示范轻声试一次。','轻轻拢圆嘴唇，留一个小圆口。','下巴自然放下，轻声发「啊」。','保持音高，慢慢从「呜」过渡到「啊」。','轻放双手，按舒服的节奏练。气不够就停。'];
+const buttons=[...document.querySelectorAll('nav button')];
+function playPart(index){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+  tip.textContent=tips[index];
+  video.poster=index===4?'breathing.jpg':index===2?'a.jpg':'u.jpg';
+  video.setAttribute('aria-label', buttons[index].textContent);
+  video.style.aspectRatio=index===4?'4/3':'16/9';
+  video.src=clips[index];
+  video.playbackRate=video.defaultPlaybackRate;
+  video.play().catch(err=>{if(err.name!=='AbortError')tip.textContent='请点击画面中的播放键重试。'});
+}
+buttons.forEach((b,i)=>b.addEventListener('click',()=>playPart(i)));
+slow.onclick=()=>{
+  video.defaultPlaybackRate=video.playbackRate === 1 ? 0.5 : 1;
+  video.playbackRate=video.defaultPlaybackRate;
+  slow.setAttribute('aria-pressed',String(video.playbackRate<1));
+};
+loop.onchange=()=>{video.loop=loop.checked;};
+video.onerror=()=>{tip.textContent='请确认所有 MP4 文件和本页在同一个文件夹内。';};
+</script>
+</html>

@@ -40,6 +40,8 @@ import { CentsMeter } from '@/components/CentsMeter';
 import { MarkdownView } from '@/components/MarkdownView';
 import { PitchRadarCanvas, type RadarPoint } from '@/components/PitchRadarCanvas';
 import { LiveTimbreStrip, TimbreSummaryCard } from '@/components/TimbreMeterCard';
+import { PracticeExamples } from '@/components/PracticeExamples';
+import { clarifyBreathingCue } from '@/lib/breathingCue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -566,7 +568,7 @@ export function PracticeStudioView({
                     {prescription.coachingTip}
                   </p>
                   <p className="text-xs leading-relaxed text-cyan-200/90 pt-1">
-                    呼吸小口诀：{prescription.breathingCue}
+                    呼吸练习 · {clarifyBreathingCue(prescription.breathingCue)}
                   </p>
                 </div>
 
@@ -579,6 +581,8 @@ export function PracticeStudioView({
                     <Mic className="h-4 w-4" /> 轮到我了（开麦）
                   </Button>
                 </div>
+
+                <PracticeExamples />
 
                 {/* Collapsible Advanced Controls (Key / Timbre / Speed / Notes) */}
                 <div className="rounded-xl border border-slate-800/90 bg-slate-950/55 overflow-hidden">
@@ -915,7 +919,7 @@ export function PracticeStudioView({
                     </div>
                   </div>
                   <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                    <div className="text-[11px] text-slate-400">气息稳定度</div>
+                    <div className="text-[11px] text-slate-400">音高稳定度</div>
                     <div className="mt-1 text-2xl font-bold font-mono text-cyan-300">
                       {report.breathStabilityScore}
                     </div>

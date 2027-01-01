@@ -151,7 +151,7 @@ export function buildAcousticReport(params: {
     ? Math.round(jitters.reduce((a, b) => a + b, 0) / jitters.length)
     : 0;
 
-  // Breath stability score: 100 at <= 10c jitter, drops linearly toward 20 at >= 65c jitter
+  // Legacy field name, measures pitch stability only: 100 at <= 10c jitter, drops linearly toward 20 at >= 65c jitter
   const breathStabilityScore =
     totalVoiced === 0
       ? 0
@@ -199,10 +199,10 @@ export function evaluateLiveCoachingCue(recentCents: number[], tolerance = 25): 
   const jitter = stdDev(recentCents);
 
   if (Math.abs(med) <= tolerance && jitter <= 26) {
-    return { kind: 'hit', text: '就是这个音准！小腹轻轻托住气息，保持住别松劲 ✓' };
+    return { kind: 'hit', text: '就是这个音！用同样的轻声继续唱 ✓' };
   }
   if (jitter > 36) {
-    return { kind: 'shaky', text: '气息有点晃动：把音量稍微放轻一点，稳稳匀速吐气' };
+    return { kind: 'shaky', text: '音高有点晃，试着把声音放轻，慢慢呼气' };
   }
   if (med < -tolerance) {
     return { kind: 'flat', text: '音偏低了 ↑：眉心微抬、微微露齿微笑，把声音往前上方轻抛一点' };

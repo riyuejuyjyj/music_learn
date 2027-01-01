@@ -19,6 +19,7 @@ import { pianoSynth } from '@/audio/pianoSynth';
 import { L0_LESSONS, type L0LessonId, type LessonPrescription } from '@/data/curriculum';
 import { generatePersonalizedPlanWithAI } from '@/services/qwenCoach';
 import type { AppSettings, LessonPlan, PracticeRecord, UserProfile } from '@/services/storage';
+import { PracticeExamples } from '@/components/PracticeExamples';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -254,6 +255,8 @@ export function TodayCoachView({
                   我想知道为什么自己唱歌会跑调
                 </Button>
               </div>
+
+              <PracticeExamples />
 
               {demoTip && (
                 <motion.div

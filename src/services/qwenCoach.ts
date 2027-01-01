@@ -13,6 +13,7 @@ import type {
   PracticeRecord,
   UserProfile,
 } from '@/services/storage';
+import { BREATHING_HINT } from '@/lib/breathingCue';
 
 export interface ConnectionCheckResult {
   ok: boolean;
@@ -168,7 +169,7 @@ export function sanitizePrescription(raw: unknown, idx = 0): LessonPrescription 
   const breathingCue =
     typeof r.breathingCue === 'string' && r.breathingCue.trim()
       ? r.breathingCue.trim()
-      : '吸气至腰腹自然扩张，匀速轻柔吐气。';
+      : BREATHING_HINT;
 
   const validSongIds = new Set(BEGINNER_MELODIES.map((m) => m.id));
   const songId =
@@ -253,7 +254,7 @@ export function sanitizeLessonPlan(raw: unknown, source: 'ai' | 'local' = 'ai'):
     weeklyFocus:
       typeof r.weeklyFocus === 'string' && r.weeklyFocus.trim()
         ? r.weeklyFocus.trim()
-        : '稳住舒适区单音基准，消除习惯性偏音与气息抖动。',
+        : '稳住舒适区单音基准，消除习惯性偏音与音高晃动。',
     lessons,
   };
 }
@@ -325,8 +326,8 @@ export function generateLocalAdaptivePlan(
         goal: '在最省力的 4 个中音上分别命中 ±25 音分绿带并稳住 1.5 秒。',
         coachingTip: l1Tip,
         breathingCue: isShaky
-          ? '手放小腹，吐气时保持小腹微微向内兜住，音量小一点反而更稳。'
-          : '用鼻口同时轻吸气，不要耸肩，匀速呼气支撑 1.5 秒。',
+          ? BREATHING_HINT
+          : '轻吸一口气，肩膀放松。像轻声说话一样发「呜」，试着保持 1.5 秒。',
         customOffsets: [0, 2, 4, 5],
         holdSec: 1.5,
         tempoRate: 1.0,
@@ -342,7 +343,7 @@ export function generateLocalAdaptivePlan(
         stage: 'L2',
         goal: '听辨基准音到目标音的“台阶高度”，解决大跳够不到或冲过头。',
         coachingTip: '先唱稳基准音 1，跳往高音时头别往上仰，用脑中想象音高位置一步到位。',
-        breathingCue: '向上跨度大时，小腹稍微多给一点点气息托力，喉咙依然松弛。',
+        breathingCue: '换到高音时，保持刚才的音量，不用突然加大气流。',
         intervals: targetIntervals,
         holdSec: 1.2,
         tempoRate: 1.0,
@@ -356,7 +357,7 @@ export function generateLocalAdaptivePlan(
         stage: 'L3',
         goal: '连续上下行唱准五声音阶，形成流行歌最常用的核心音阶记忆。',
         coachingTip: '上行轻盈、下行不垮气；每换一个音就像踩稳一级楼梯。',
-        breathingCue: '一口气唱完上行 5 个音，换气后再平稳唱下行。',
+        breathingCue: '每组开始前轻吸气。气不够就停下来换气，先试着连唱两个音。',
         customOffsets: [0, 2, 4, 7, 9, 7, 4, 2, 0],
         holdSec: 1.0,
         tempoRate: 1.0,
@@ -386,7 +387,7 @@ export function generateLocalPostDrillFeedback(report: AcousticReport): CoachRep
   if (report.overallHitRate >= 80) {
     lines.push(`### 做得太棒了！本轮音准命中率高达 **${report.overallHitRate}%**`);
     lines.push(
-      `你的音高锁定已经非常稳定（平均偏差 ${report.meanCentsOffset > 0 ? '+' : ''}${report.meanCentsOffset} 音分，气息稳定度 ${report.breathStabilityScore}/100）。`
+      `你的音高锁定已经非常稳定（平均偏差 ${report.meanCentsOffset > 0 ? '+' : ''}${report.meanCentsOffset} 音分，音高稳定度 ${report.breathStabilityScore}/100）。`
     );
   } else if (report.overallHitRate >= 55) {
     lines.push(`### 很有进步！本轮音准命中率 **${report.overallHitRate}%**`);
@@ -411,7 +412,7 @@ export function generateLocalPostDrillFeedback(report: AcousticReport): CoachRep
     );
   }
   lines.push(
-    `- **气息稳音**：音高抖动标准差 **±${report.pitchJitterCents} 音分**（稳定度 ${report.breathStabilityScore}/100）。`
+    `- **音高稳定**：音高抖动标准差 **±${report.pitchJitterCents} 音分**（稳定度 ${report.breathStabilityScore}/100）。`
   );
   if (report.weakIntervals.length > 0) {
     const w = report.weakIntervals[0];
@@ -436,7 +437,7 @@ export function generateLocalPostDrillFeedback(report: AcousticReport): CoachRep
     );
   } else {
     lines.push(
-      '- **「丝带匀速吐气」**：一手轻按小腹，保持轻柔稳定的气流输出，尾音结束前 0.5 秒刻意稳住不要松气。'
+      '- **先嘶后呜**：手掌轻放肚脐上方，轻轻发「嘶」，感受手掌慢慢回落。换口气再唱「呜」，听声音能不能一样连贯。'
     );
   }
 
@@ -452,7 +453,7 @@ export function generateLocalPostDrillFeedback(report: AcousticReport): CoachRep
           stage: 'L2',
           goal: `针对刚才误差较大的${report.weakIntervals[0].intervalName}做 3 组集中强化。`,
           coachingTip: '先听完示范双音，在脑子里把第二个音“点亮”后再开口。',
-          breathingCue: '跳音瞬间喉咙保持放松，小腹轻轻托气。',
+          breathingCue: '轻吸气，换音时让音量保持一样轻。',
           intervals: [2, report.weakIntervals[0].semitones, report.weakIntervals[0].semitones],
           holdSec: 1.2,
           tempoRate: 1.0,
@@ -465,7 +466,7 @@ export function generateLocalPostDrillFeedback(report: AcousticReport): CoachRep
           stage: 'L1',
           goal: '先用更集中的 3 个舒适音找回 80% 以上的命中手感。',
           coachingTip: '放轻音量至平时说话的 70%，专注把曲线稳稳压进翡翠绿带。',
-          breathingCue: '吸气不抬肩，保持小腹微撑稳住 1.5 秒。',
+          breathingCue: '轻吸气，肩膀放松，试着把「呜」轻轻唱满 1.5 秒。',
           customOffsets: [0, 2, 4],
           holdSec: 1.5,
           tempoRate: 1.0,
@@ -491,10 +492,10 @@ export function generateLocalPostDrillFeedback(report: AcousticReport): CoachRep
 }
 
 const SYSTEM_PROMPT = `你是一位极具耐心、温暖专业、擅长教「五音不全/零基础成人从零学唱歌」的中文私人声乐导师。
-你的学生不会传原始音频给你——你读取的是前端 Web Audio 测得的「结构化声学体检数据 JSON」（包含真实舒适音域、各音符目标音高 vs 实唱音高、±25 音分命中率、平均/中位音分偏差、偏高/偏低倾向、稳音抖动标准差 jitterCents、气息稳定度、薄弱音程，以及实时 FFT 音色特征 timbre：明亮度 brightness、扎实度/气声 focus、厚度 warmth、穿透力 presence 与高音挤卡预警 highNoteStrainWarning）。
+你的学生不会传原始音频给你——你读取的是前端 Web Audio 测得的「结构化声学体检数据 JSON」（包含真实舒适音域、各音符目标音高 vs 实唱音高、±25 音分命中率、平均/中位音分偏差、偏高/偏低倾向、稳音抖动标准差 jitterCents、音高稳定度、薄弱音程，以及实时 FFT 音色特征 timbre：明亮度 brightness、扎实度/气声 focus、厚度 warmth、穿透力 presence 与高音挤卡预警 highNoteStrainWarning）。
 
 教学铁律：
-1. 不要堆砌晦涩乐理术语，所有建议必须转化成零基础一听就能照做的「具体身体感觉和动作」（如：轻微笑提颧肌提升明亮度、像叹气一样沉肩消除高音偏尖挤卡、闭嘴轻哼 m 改善偏闷靠后、轻气泡音减少漏气发虚、小腹轻轻兜住气息）。
+1. 不要堆砌晦涩乐理术语，所有建议必须转化成零基础一听就能照做的「具体身体感觉和动作」（如：轻微笑提颧肌提升明亮度、像叹气一样沉肩消除高音偏尖挤卡、闭嘴轻哼 m 改善偏闷靠后、轻气泡音减少漏气发虚、轻声发「嘶」感受放在肚脐上方的手掌慢慢回落）。呼吸指导要给出手放哪里、做什么、怎么自查。避免要求用力收腹、憋气或刻意鼓肚。音高稳定度仅反映音高波动，无法判断呼吸动作或腹部用力。
 2. 先真心肯定具体进步，再只抓 1~2 个最核心的问题，绝不打击零基础新手自信。
 3. 你是主动带练的私人教练，不是被动百科：每次必须根据学生的真实数据，直接替他决定「下一步具体练什么」，并按约定的 JSON 格式给出可直接运行在 App 里的训练处方。
 4. 可用的训练阶段（stage）与参数规范：
@@ -604,7 +605,7 @@ function summarizeReportForPrompt(report: AcousticReport): Record<string, unknow
     medianCentsOffset: report.medianCentsOffset,
     tendency: report.tendency,
     pitchJitterCents: report.pitchJitterCents,
-    breathStabilityScore: report.breathStabilityScore,
+    pitchStabilityScore: report.breathStabilityScore,
     vocalRange: {
       real: `${midiToNoteName(report.vocalRange.lowMidi)}-${midiToNoteName(report.vocalRange.highMidi)}`,
       safe: `${midiToNoteName(report.vocalRange.safeLowMidi)}-${midiToNoteName(report.vocalRange.safeHighMidi)}`,
@@ -730,7 +731,7 @@ ${JSON.stringify(recentTrend)}
 
 请按以下结构输出通俗易懂的中文指导（Markdown 格式，简洁有力，控制在 350 字以内）：
 1. **本轮亮点与总评**（结合具体数据夸奖真实进步或稳住的音）
-2. **核心问题诊断**（只抓 1~2 个最关键毛病，比如偏低/偏高/气息抖动/某个具体音程）
+2. **核心问题诊断**（只抓 1~2 个最关键毛病，比如偏低/偏高/音高晃动/某个具体音程）
 3. **立刻照做的身体纠偏动作**（给出 1~2 个具体发声或呼吸练习动作）
 4. **下一轮私教安排**（简述为什么下一节要练这个）
 

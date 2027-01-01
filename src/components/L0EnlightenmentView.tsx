@@ -20,6 +20,7 @@ import { pianoSynth } from '@/audio/pianoSynth';
 import { VoiceClipRecorder } from '@/audio/voiceRecorder';
 import { L0_LESSONS, type L0LessonId } from '@/data/curriculum';
 import { PitchRadarCanvas, type RadarPoint } from '@/components/PitchRadarCanvas';
+import { PracticeExamples } from '@/components/PracticeExamples';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -426,6 +427,7 @@ export function L0EnlightenmentView({
             </CardHeader>
 
             <CardContent className="space-y-4">
+              {!micActive && (lessonId === 'L0-3' || lessonId === 'L0-6') && <PracticeExamples />}
               {/* ===== L0-1: Hear High vs Low ===== */}
               {lessonId === 'L0-1' && (
                 <div className="space-y-4">
@@ -535,7 +537,7 @@ export function L0EnlightenmentView({
                         { id: 'good' as const, label: '✓ 正确稳音', desc: '稳稳停在绿带里' },
                         { id: 'flat' as const, label: '↑ 偏低（没够到）', desc: '声音落在绿带下方' },
                         { id: 'sharp' as const, label: '↓ 偏高（冲过头）', desc: '声音飘在绿带上方' },
-                        { id: 'shaky' as const, label: '〰️ 气息发抖', desc: '音高忽高忽低在晃' },
+                        { id: 'shaky' as const, label: '〰️ 音高晃动', desc: '音高忽高忽低在晃' },
                       ].map((d) => (
                         <Button
                           key={d.id}

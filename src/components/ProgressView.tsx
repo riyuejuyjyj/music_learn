@@ -79,7 +79,7 @@ export function ProgressView({ profile, records }: ProgressViewProps) {
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="text-xs text-slate-400">平均气息稳度</div>
+            <div className="text-xs text-slate-400">平均音高稳定度</div>
             <div className="mt-1 text-2xl font-bold font-mono text-indigo-300">{avgBreath}</div>
           </CardContent>
         </Card>
@@ -233,7 +233,7 @@ export function ProgressView({ profile, records }: ProgressViewProps) {
                     </div>
                     <div className="text-xs text-slate-400">
                       {dateStr} · 偏差 {rec.report.medianCentsOffset > 0 ? '+' : ''}
-                      {rec.report.medianCentsOffset}c · 气息稳定 {rec.report.breathStabilityScore}
+                      {rec.report.medianCentsOffset}c · 音高稳定 {rec.report.breathStabilityScore}
                     </div>
                   </div>
                   <div className="flex items-center gap-2.5 shrink-0">
