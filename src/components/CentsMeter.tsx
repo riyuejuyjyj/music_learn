@@ -35,7 +35,7 @@ export function CentsMeter({
   const ringRadius = 26;
   const circumference = 2 * Math.PI * ringRadius;
   const dashOffset = circumference * (1 - Math.max(0, Math.min(1, holdProgress)));
-  const volPct = Math.min(100, Math.round(rms * 520));
+  const volPct = Math.min(100, Math.round(Math.sqrt(rms) * 240));
 
   return (
     <div className="rounded-2xl border border-slate-800/90 bg-slate-900/80 p-4 shadow-lg">

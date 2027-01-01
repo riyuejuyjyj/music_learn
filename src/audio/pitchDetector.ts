@@ -19,8 +19,8 @@ export interface PitchDetectionResult {
 const DEFAULT_OPTIONS: Required<PitchDetectionOptions> = {
   minFreq: 65, // ~C2
   maxFreq: 1100, // ~C#6
-  minRms: 0.012,
-  minClarity: 0.8,
+  minRms: 0.0055,
+  minClarity: 0.72,
   mpmCutoff: 0.85,
 };
 

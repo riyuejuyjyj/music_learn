@@ -46,6 +46,7 @@ export function VocalRangeFinder({
   const highRef = useRef<number | null>(null);
   const candidateMidiRef = useRef<number | null>(null);
   const candidateSinceRef = useRef<number>(0);
+  const unvoicedSinceRef = useRef<number>(0);
 
   stepRef.current = step;
 
@@ -57,17 +58,23 @@ export function VocalRangeFinder({
 
   const handleFrame = (frame: MicFrame) => {
     setLiveRms(frame.rms);
-    if (!frame.voiced || frame.smoothedMidi === null || frame.clarity < 0.84) {
+    const now = performance.now();
+
+    if (!frame.voiced || frame.smoothedMidi === null) {
       setLiveMidi(null);
-      candidateMidiRef.current = null;
-      setHoldPct(0);
+      if (unvoicedSinceRef.current === 0) unvoicedSinceRef.current = now;
+      // Tolerate brief 220ms breath/mic flickers before resetting lock progress
+      if (now - unvoicedSinceRef.current > 220) {
+        candidateMidiRef.current = null;
+        setHoldPct(0);
+      }
       return;
     }
 
+    unvoicedSinceRef.current = 0;
     const rounded = Math.round(frame.smoothedMidi);
     setLiveMidi(frame.smoothedMidi);
 
-    const now = performance.now();
     if (candidateMidiRef.current === null || Math.abs(rounded - candidateMidiRef.current) > 1) {
       candidateMidiRef.current = rounded;
       candidateSinceRef.current = now;
@@ -76,9 +83,9 @@ export function VocalRangeFinder({
     }
 
     const heldMs = now - candidateSinceRef.current;
-    setHoldPct(Math.min(100, Math.round((heldMs / 850) * 100)));
+    setHoldPct(Math.min(100, Math.round((heldMs / 650) * 100)));
 
-    if (heldMs >= 850) {
+    if (heldMs >= 650) {
       if (stepRef.current === 'low') {
         if (lowRef.current === null || rounded < lowRef.current) {
           lowRef.current = rounded;
@@ -237,11 +244,22 @@ export function VocalRangeFinder({
 
               <div className="mt-3 space-y-1">
                 <div className="flex justify-between text-[11px] text-slate-400">
-                  <span>稳住声音 0.85 秒自动锁定边界</span>
-                  <span>音量 {Math.min(100, Math.round(liveRms * 500))}%</span>
+                  <span>稳住声音 0.65 秒自动锁定边界（更低/更高会自动刷新）</span>
+                  <span>音量 {Math.min(100, Math.round(Math.sqrt(liveRms) * 240))}%</span>
                 </div>
                 <Progress value={holdPct} />
               </div>
+
+              {((step === 'low' && lowDetected) || (step === 'high' && highDetected)) && (
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-950/35 px-3 py-2 text-xs text-emerald-200">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  <span>
+                    {step === 'low'
+                      ? `已成功记录最低稳音 ${midiToNoteName(lowMidi)}！可继续往下探索更低音，或直接点右下角「下一步：测最高稳音」。`
+                      : `已成功记录最高稳音 ${midiToNoteName(highMidi)}！可继续往上探索更高音，或直接点右下角「查看我的音域报告」。`}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="flex items-center justify-between gap-2">
@@ -329,7 +347,16 @@ export function VocalRangeFinder({
             </div>
 
             <div className="flex justify-between">
-              <Button variant="outline" onClick={() => setStep('low')}>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  lowRef.current = null;
+                  highRef.current = null;
+                  setLowDetected(false);
+                  setHighDetected(false);
+                  setStep('low');
+                }}
+              >
                 重新测量
               </Button>
               <Button size="lg" onClick={finishAndSave}>
