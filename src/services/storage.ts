@@ -1,4 +1,5 @@
 import { DEFAULT_VOCAL_RANGE, type VocalRange } from '@/audio/musicTheory';
+import type { ReferenceTimbre } from '@/audio/pianoSynth';
 import type { AcousticReport } from '@/audio/acousticAnalyzer';
 import type { LessonPrescription, MelodySong } from '@/data/curriculum';
 
@@ -43,6 +44,7 @@ export interface AppSettings {
   apiKey: string;
   echoCancellation: boolean;
   metronomeEnabled: boolean;
+  referenceTimbre: ReferenceTimbre;
 }
 
 const KEYS = {
@@ -63,6 +65,7 @@ export function getDefaultSettings(): AppSettings {
     apiKey: '',
     echoCancellation: false,
     metronomeEnabled: true,
+    referenceTimbre: 'voice_u',
   };
 }
 

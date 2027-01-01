@@ -28,7 +28,11 @@ import {
 import { MicEngine, type MicFrame } from '@/audio/micEngine';
 import type { TimbreFrame } from '@/audio/timbreAnalyzer';
 import { midiToNoteName } from '@/audio/musicTheory';
-import { pianoSynth } from '@/audio/pianoSynth';
+import {
+  pianoSynth,
+  REFERENCE_TIMBRE_LABELS,
+  type ReferenceTimbre,
+} from '@/audio/pianoSynth';
 import { buildDrillFromPrescription, type LessonPrescription, type MelodySong } from '@/data/curriculum';
 import { diagnoseReportWithAI } from '@/services/qwenCoach';
 import type { AppSettings, PracticeRecord, UserProfile } from '@/services/storage';
@@ -48,6 +52,7 @@ interface PracticeStudioViewProps {
   records: PracticeRecord[];
   settings: AppSettings;
   customSongs?: MelodySong[];
+  onChangeTimbre?: (timbre: ReferenceTimbre) => void;
   onComplete: (report: AcousticReport, aiDiagnosis?: string, aiNextDrill?: LessonPrescription) => void;
   onLaunchPrescription: (next: LessonPrescription) => void;
   onAskCoach: (initialPrompt: string) => void;
@@ -65,6 +70,7 @@ export function PracticeStudioView({
   records,
   settings,
   customSongs = [],
+  onChangeTimbre,
   onComplete,
   onLaunchPrescription,
   onAskCoach,
@@ -75,6 +81,16 @@ export function PracticeStudioView({
   const [transposeOffset, setTransposeOffset] = useState<number>(prescription.transposeOffset ?? 0);
   const [tempoRate, setTempoRate] = useState<0.75 | 1.0>(prescription.tempoRate ?? 1.0);
   const [metronomeOn, setMetronomeOn] = useState<boolean>(settings.metronomeEnabled);
+  const [refTimbre, setRefTimbre] = useState<ReferenceTimbre>(settings.referenceTimbre ?? 'voice_u');
+
+  const selectTimbre = (t: ReferenceTimbre, previewMidi?: number) => {
+    setRefTimbre(t);
+    pianoSynth.setTimbre(t);
+    onChangeTimbre?.(t);
+    if (previewMidi !== undefined) {
+      pianoSynth.playNote(previewMidi, 0.9, 0.28, t);
+    }
+  };
   const [stepIdx, setStepIdx] = useState(0);
   const [countdownBeat, setCountdownBeat] = useState<number | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
@@ -549,8 +565,26 @@ export function PracticeStudioView({
                   </p>
                 </div>
 
-                {/* Key / Speed / Metronome Controls */}
+                {/* Key / Speed / Reference Voice Controls */}
                 <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
+                    <span className="text-xs text-slate-400">
+                      示范音色（新手推荐人声「呜 u」最易模仿）：
+                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(['voice_u', 'voice_a', 'piano'] as ReferenceTimbre[]).map((t) => (
+                        <Button
+                          key={t}
+                          size="sm"
+                          variant={refTimbre === t ? 'default' : 'outline'}
+                          onClick={() => selectTimbre(t, drill.tonicMidi)}
+                        >
+                          {REFERENCE_TIMBRE_LABELS[t]}
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-xs text-slate-400">
                       调性适配（当前主音 <strong className="text-emerald-300 font-mono">{midiToNoteName(drill.tonicMidi)}</strong>）
@@ -773,10 +807,27 @@ export function PracticeStudioView({
 
             {/* Action bar */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Button variant="secondary" size="sm" onClick={() => playCurrentReference()}>
                   <Volume2 className="h-4 w-4" /> 播参考音
                 </Button>
+                <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950/70 p-0.5">
+                  {(['voice_u', 'voice_a', 'piano'] as ReferenceTimbre[]).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => selectTimbre(t, currentStep.targetMidi)}
+                      className={cn(
+                        'rounded-lg px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+                        refTimbre === t
+                          ? 'bg-emerald-500 text-slate-950'
+                          : 'text-slate-400 hover:text-slate-200'
+                      )}
+                    >
+                      {t === 'voice_u' ? '呜(u)' : t === 'voice_a' ? '啊(a)' : '钢琴'}
+                    </button>
+                  ))}
+                </div>
                 {drill.mode === 'hold' && (
                   <Button
                     variant="outline"

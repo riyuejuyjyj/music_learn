@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { AcousticReport } from '@/audio/acousticAnalyzer';
 import type { VocalRange } from '@/audio/musicTheory';
+import { pianoSynth, type ReferenceTimbre } from '@/audio/pianoSynth';
 import type { LessonPrescription, MelodySong } from '@/data/curriculum';
 import { generateLocalAdaptivePlan } from '@/services/qwenCoach';
 import {
@@ -75,6 +76,10 @@ export default function App() {
     saveProfile(profile);
   }, [profile]);
 
+  useEffect(() => {
+    pianoSynth.setTimbre(settings.referenceTimbre ?? 'voice_u');
+  }, [settings.referenceTimbre]);
+
   const handleFinishOnboarding = (nextProfile: UserProfile, nextPlan: LessonPlan) => {
     setProfile(nextProfile);
     saveProfile(nextProfile);
@@ -92,7 +97,12 @@ export default function App() {
 
   const handleSaveSettings = (next: AppSettings) => {
     setSettings(next);
+    pianoSynth.setTimbre(next.referenceTimbre ?? 'voice_u');
     saveSettings(next);
+  };
+
+  const handleChangeTimbre = (timbre: ReferenceTimbre) => {
+    handleSaveSettings({ ...settings, referenceTimbre: timbre });
   };
 
   const handlePlanUpdated = (nextPlan: LessonPlan) => {
@@ -245,6 +255,7 @@ export default function App() {
             records={records}
             settings={settings}
             customSongs={customSongs}
+            onChangeTimbre={handleChangeTimbre}
             onComplete={handlePracticeComplete}
             onLaunchPrescription={(next) => setActiveDrill(next)}
             onAskCoach={(prompt) => {

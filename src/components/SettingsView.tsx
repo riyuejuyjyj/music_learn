@@ -10,6 +10,11 @@ import {
   Trash2,
   WifiOff,
 } from 'lucide-react';
+import {
+  pianoSynth,
+  REFERENCE_TIMBRE_LABELS,
+  type ReferenceTimbre,
+} from '@/audio/pianoSynth';
 import { testLlmConnection, type ConnectionCheckResult } from '@/services/qwenCoach';
 import { getDefaultSettings, type AppSettings } from '@/services/storage';
 import { Badge } from '@/components/ui/badge';
@@ -173,6 +178,33 @@ export function SettingsView({
                 onSaveSettings(next);
               }}
             />
+          </div>
+
+          <div className="flex items-center justify-between gap-4 border-t border-slate-800/80 pt-4">
+            <div>
+              <div className="text-sm font-medium text-slate-100">默认示范音色</div>
+              <div className="text-xs text-slate-400">
+                初学者推荐人声「呜 u」最容易找准音高，进阶后可切回柔和钢琴。
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {(['voice_u', 'voice_a', 'piano'] as ReferenceTimbre[]).map((t) => (
+                <Button
+                  key={t}
+                  size="sm"
+                  variant={draft.referenceTimbre === t ? 'default' : 'outline'}
+                  onClick={() => {
+                    const next = { ...draft, referenceTimbre: t };
+                    setDraft(next);
+                    pianoSynth.setTimbre(t);
+                    pianoSynth.playNote(60, 0.85, 0.28, t);
+                    onSaveSettings(next);
+                  }}
+                >
+                  {REFERENCE_TIMBRE_LABELS[t]}
+                </Button>
+              ))}
+            </div>
           </div>
 
           <div className="flex items-center justify-between gap-4 border-t border-slate-800/80 pt-4">
