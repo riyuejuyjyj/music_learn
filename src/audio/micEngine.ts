@@ -1,5 +1,10 @@
 import { detectPitchMPM, PitchSmoother } from './pitchDetector';
 import { midiToFreq } from './musicTheory';
+import {
+  analyzeTimbreFromSpectrum,
+  TimbreSmoother,
+  type TimbreFrame,
+} from './timbreAnalyzer';
 
 export interface MicFrame {
   timestamp: number;
@@ -9,6 +14,7 @@ export interface MicFrame {
   clarity: number;
   rms: number;
   voiced: boolean;
+  timbre: TimbreFrame | null;
 }
 
 export interface MicStartOptions {
@@ -22,8 +28,10 @@ export class MicEngine {
   private stream: MediaStream | null = null;
   private analyser: AnalyserNode | null = null;
   private buffer: Float32Array | null = null;
+  private freqBuffer: Float32Array | null = null;
   private rafId: number | null = null;
   private smoother = new PitchSmoother(5);
+  private timbreSmoother = new TimbreSmoother(0.24);
   private running = false;
 
   isRunning(): boolean {
@@ -70,23 +78,40 @@ export class MicEngine {
     source.connect(this.analyser);
 
     this.buffer = new Float32Array(this.analyser.fftSize);
+    this.freqBuffer = new Float32Array(this.analyser.frequencyBinCount);
     this.smoother.reset();
+    this.timbreSmoother.reset();
     this.running = true;
 
     const tick = () => {
-      if (!this.running || !this.analyser || !this.buffer || !this.ctx) return;
+      if (!this.running || !this.analyser || !this.buffer || !this.freqBuffer || !this.ctx) return;
       this.analyser.getFloatTimeDomainData(this.buffer as Float32Array<ArrayBuffer>);
       const det = detectPitchMPM(this.buffer, this.ctx.sampleRate);
       const smoothedMidi = this.smoother.push(det.voiced ? det.midi : null);
+      const freq = smoothedMidi !== null ? midiToFreq(smoothedMidi) : null;
+
+      let timbre: TimbreFrame | null = null;
+      if (smoothedMidi !== null && freq !== null) {
+        this.analyser.getFloatFrequencyData(this.freqBuffer as Float32Array<ArrayBuffer>);
+        const rawTimbre = analyzeTimbreFromSpectrum(
+          this.freqBuffer,
+          this.ctx.sampleRate,
+          freq,
+          det.clarity,
+          smoothedMidi
+        );
+        timbre = this.timbreSmoother.push(rawTimbre);
+      }
 
       options.onFrame({
         timestamp: performance.now(),
         rawMidi: det.midi,
         smoothedMidi,
-        frequency: smoothedMidi !== null ? midiToFreq(smoothedMidi) : null,
+        frequency: freq,
         clarity: det.clarity,
         rms: det.rms,
         voiced: smoothedMidi !== null,
+        timbre,
       });
 
       this.rafId = window.requestAnimationFrame(tick);
@@ -114,6 +139,8 @@ export class MicEngine {
     }
     this.analyser = null;
     this.buffer = null;
+    this.freqBuffer = null;
     this.smoother.reset();
+    this.timbreSmoother.reset();
   }
 }

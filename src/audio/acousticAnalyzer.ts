@@ -4,6 +4,7 @@ import {
   midiToNoteName,
   type VocalRange,
 } from './musicTheory';
+import { summarizeTimbreSession, type TimbreFrame, type TimbreSummary } from './timbreAnalyzer';
 
 export type TrainingStage = 'baseline' | 'L1' | 'L2' | 'L3' | 'L4';
 
@@ -48,6 +49,7 @@ export interface AcousticReport {
   notes: NoteAcousticSummary[];
   weakIntervals: WeakIntervalStat[];
   vocalRange: VocalRange;
+  timbre?: TimbreSummary;
 }
 
 export interface RawNoteAttempt {
@@ -86,6 +88,7 @@ export function buildAcousticReport(params: {
   attempts: RawNoteAttempt[];
   vocalRange: VocalRange;
   toleranceCents?: number;
+  timbreFrames?: TimbreFrame[];
 }): AcousticReport {
   const tolerance = params.toleranceCents ?? 25;
   const allCents: number[] = [];
@@ -181,6 +184,7 @@ export function buildAcousticReport(params: {
     notes: noteSummaries,
     weakIntervals,
     vocalRange: params.vocalRange,
+    timbre: params.timbreFrames ? summarizeTimbreSession(params.timbreFrames) : undefined,
   };
 }
 

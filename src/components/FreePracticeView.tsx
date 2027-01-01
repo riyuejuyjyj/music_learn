@@ -10,6 +10,7 @@ import {
   type MelodySong,
 } from '@/data/curriculum';
 import { VocalRangeFinder } from '@/components/VocalRangeFinder';
+import { TimbreLabCard } from '@/components/TimbreMeterCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -136,6 +137,9 @@ export function FreePracticeView({
           </CardContent>
         )}
       </Card>
+
+      {/* Real-time Timbre Analyzer & A/B Lab */}
+      <TimbreLabCard echoCancellation={echoCancellation} />
 
       {/* L1 - L3 Stages */}
       <div className="space-y-3">

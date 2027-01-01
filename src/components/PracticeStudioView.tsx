@@ -26,6 +26,7 @@ import {
   type RawNoteAttempt,
 } from '@/audio/acousticAnalyzer';
 import { MicEngine, type MicFrame } from '@/audio/micEngine';
+import type { TimbreFrame } from '@/audio/timbreAnalyzer';
 import { midiToNoteName } from '@/audio/musicTheory';
 import { pianoSynth } from '@/audio/pianoSynth';
 import { buildDrillFromPrescription, type LessonPrescription, type MelodySong } from '@/data/curriculum';
@@ -34,6 +35,7 @@ import type { AppSettings, PracticeRecord, UserProfile } from '@/services/storag
 import { CentsMeter } from '@/components/CentsMeter';
 import { MarkdownView } from '@/components/MarkdownView';
 import { PitchRadarCanvas, type RadarPoint } from '@/components/PitchRadarCanvas';
+import { LiveTimbreStrip, TimbreSummaryCard } from '@/components/TimbreMeterCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -83,6 +85,7 @@ export function PracticeStudioView({
   const [liveMidi, setLiveMidi] = useState<number | null>(null);
   const [liveCents, setLiveCents] = useState<number | null>(null);
   const [liveRms, setLiveRms] = useState(0);
+  const [liveTimbre, setLiveTimbre] = useState<TimbreFrame | null>(null);
   const [holdProgress, setHoldProgress] = useState(0);
   const [liveCue, setLiveCue] = useState<{ kind: string; text: string }>({
     kind: 'idle',
@@ -120,6 +123,7 @@ export function PracticeStudioView({
   const radarPointsRef = useRef<RadarPoint[]>([]);
   const stepIdxRef = useRef(0);
   const attemptsRef = useRef<RawNoteAttempt[]>([]);
+  const timbreFramesRef = useRef<TimbreFrame[]>([]);
   const currentCentsRef = useRef<number[]>([]);
   const recentCueCentsRef = useRef<number[]>([]);
   const holdAccumMsRef = useRef(0);
@@ -204,6 +208,7 @@ export function PracticeStudioView({
         attempts: finalAttempts,
         vocalRange: profile.vocalRange,
         toleranceCents: TOLERANCE_CENTS,
+        timbreFrames: [...timbreFramesRef.current],
       });
       setReport(built);
       setPhase('summary');
@@ -333,6 +338,12 @@ export function PracticeStudioView({
         setLiveVoiced(true);
         setLiveMidi(frame.smoothedMidi);
         setLiveCents(cents);
+        if (frame.timbre) {
+          setLiveTimbre(frame.timbre);
+          if (timbreFramesRef.current.length < 2400) {
+            timbreFramesRef.current.push(frame.timbre);
+          }
+        }
 
         if (Math.abs(cents) <= 420) {
           currentCentsRef.current.push(cents);
@@ -376,6 +387,8 @@ export function PracticeStudioView({
     setMicError(null);
     pianoSynth.unlock();
     attemptsRef.current = [];
+    timbreFramesRef.current = [];
+    setLiveTimbre(null);
     currentCentsRef.current = [];
     recentCueCentsRef.current = [];
     holdAccumMsRef.current = 0;
@@ -673,6 +686,9 @@ export function PracticeStudioView({
               toleranceCents={TOLERANCE_CENTS}
             />
 
+            {/* Real-time Timbre Strip */}
+            <LiveTimbreStrip timbre={liveTimbre} />
+
             {/* Live AI Micro-Coaching Cue Bar */}
             <motion.div
               key={liveCue.kind}
@@ -827,6 +843,9 @@ export function PracticeStudioView({
                 </div>
               </CardContent>
             </Card>
+
+            {/* Timbre Summary Card */}
+            {report.timbre && <TimbreSummaryCard summary={report.timbre} />}
 
             {/* Qwen4 AI Coaching Feedback Card */}
             {!isBaselineMode && (

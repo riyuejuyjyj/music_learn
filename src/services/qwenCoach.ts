@@ -407,6 +407,11 @@ export function generateLocalPostDrillFeedback(report: AcousticReport): CoachRep
       `- **薄弱音程**：**${w.intervalName}**（平均绝对偏差 ${w.avgAbsCents} 音分，命中率 ${w.hitRate}%）。`
     );
   }
+  if (report.timbre) {
+    lines.push(
+      `- **音色画像**：**${report.timbre.label}**（明亮度 ${report.timbre.brightness} / 扎实度 ${report.timbre.focus} / 厚度 ${report.timbre.warmth}）。${report.timbre.tip}`
+    );
+  }
 
   lines.push('\n#### 2. 立刻可做的纠偏动作');
   if (report.tendency === 'flat') {
@@ -474,10 +479,10 @@ export function generateLocalPostDrillFeedback(report: AcousticReport): CoachRep
 }
 
 const SYSTEM_PROMPT = `你是一位极具耐心、温暖专业、擅长教「五音不全/零基础成人从零学唱歌」的中文私人声乐导师。
-你的学生不会传原始音频给你——你读取的是前端 Web Audio 测得的「结构化声学体检数据 JSON」（包含真实舒适音域、各音符目标音高 vs 实唱音高、±25 音分命中率、平均/中位音分偏差、偏高/偏低倾向、稳音抖动标准差 jitterCents、气息稳定度、薄弱音程）。
+你的学生不会传原始音频给你——你读取的是前端 Web Audio 测得的「结构化声学体检数据 JSON」（包含真实舒适音域、各音符目标音高 vs 实唱音高、±25 音分命中率、平均/中位音分偏差、偏高/偏低倾向、稳音抖动标准差 jitterCents、气息稳定度、薄弱音程，以及实时 FFT 音色特征 timbre：明亮度 brightness、扎实度/气声 focus、厚度 warmth、穿透力 presence 与高音挤卡预警 highNoteStrainWarning）。
 
 教学铁律：
-1. 不要堆砌晦涩乐理术语，所有建议必须转化成零基础一听就能照做的「具体身体感觉和动作」（如：轻微笑提颧肌、像叹气一样沉肩、闭嘴轻哼 m 找鼻梁震动、小腹轻轻兜住气息）。
+1. 不要堆砌晦涩乐理术语，所有建议必须转化成零基础一听就能照做的「具体身体感觉和动作」（如：轻微笑提颧肌提升明亮度、像叹气一样沉肩消除高音偏尖挤卡、闭嘴轻哼 m 改善偏闷靠后、轻气泡音减少漏气发虚、小腹轻轻兜住气息）。
 2. 先真心肯定具体进步，再只抓 1~2 个最核心的问题，绝不打击零基础新手自信。
 3. 你是主动带练的私人教练，不是被动百科：每次必须根据学生的真实数据，直接替他决定「下一步具体练什么」，并按约定的 JSON 格式给出可直接运行在 App 里的训练处方。
 4. 可用的训练阶段（stage）与参数规范：
@@ -593,6 +598,17 @@ function summarizeReportForPrompt(report: AcousticReport): Record<string, unknow
       safe: `${midiToNoteName(report.vocalRange.safeLowMidi)}-${midiToNoteName(report.vocalRange.safeHighMidi)}`,
     },
     weakIntervals: report.weakIntervals,
+    timbre: report.timbre
+      ? {
+          label: report.timbre.label,
+          brightness: report.timbre.brightness,
+          focus: report.timbre.focus,
+          warmth: report.timbre.warmth,
+          presence: report.timbre.presence,
+          avgCentroidHz: report.timbre.avgCentroidHz,
+          highNoteStrainWarning: report.timbre.highNoteStrainWarning,
+        }
+      : undefined,
     notes: report.notes.map((n) => ({
       label: n.label,
       jianpu: n.jianpu,
