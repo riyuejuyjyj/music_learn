@@ -5,7 +5,9 @@ import { classifyVoiceTypeZh, midiToNoteName, type VocalRange } from '@/audio/mu
 import {
   BEGINNER_MELODIES,
   FREE_PRESCRIPTIONS,
+  L0_LESSONS,
   parseJianpuChorus,
+  type L0LessonId,
   type LessonPrescription,
   type MelodySong,
 } from '@/data/curriculum';
@@ -20,9 +22,11 @@ interface FreePracticeViewProps {
   vocalRange: VocalRange;
   echoCancellation: boolean;
   customSongs: MelodySong[];
+  completedL0: L0LessonId[];
   onSaveCustomSongs: (songs: MelodySong[]) => void;
   onUpdateRange: (range: VocalRange) => void;
   onStartDrill: (prescription: LessonPrescription) => void;
+  onStartL0: (lessonId: L0LessonId) => void;
   initialShowRangeFinder?: boolean;
 }
 
@@ -30,9 +34,11 @@ export function FreePracticeView({
   vocalRange,
   echoCancellation,
   customSongs,
+  completedL0,
   onSaveCustomSongs,
   onUpdateRange,
   onStartDrill,
+  onStartL0,
   initialShowRangeFinder = false,
 }: FreePracticeViewProps) {
   const [showRangeFinder, setShowRangeFinder] = useState(initialShowRangeFinder);
@@ -105,14 +111,20 @@ export function FreePracticeView({
                 我的个人音域档案（自动移调基准）
               </CardTitle>
               <CardDescription className="mt-1">
-                真实音域 {midiToNoteName(vocalRange.lowMidi)} ~ {midiToNoteName(vocalRange.highMidi)}
-                {' · '}
-                舒适训练区{' '}
-                <span className="font-mono text-emerald-300">
-                  {midiToNoteName(vocalRange.safeLowMidi)} ~ {midiToNoteName(vocalRange.safeHighMidi)}
-                </span>
-                {' · '}
-                {classifyVoiceTypeZh(vocalRange)}
+                {vocalRange.source === 'measured' ? (
+                  <>
+                    实测音域 {midiToNoteName(vocalRange.lowMidi)} ~ {midiToNoteName(vocalRange.highMidi)}
+                    {' · '}
+                    舒适训练区{' '}
+                    <span className="font-mono text-emerald-300">
+                      {midiToNoteName(vocalRange.safeLowMidi)} ~ {midiToNoteName(vocalRange.safeHighMidi)}
+                    </span>
+                    {' · '}
+                    {classifyVoiceTypeZh(vocalRange)}
+                  </>
+                ) : (
+                  <span>当前为温和默认中音（尚未实测，点击右侧按钮随时可测）</span>
+                )}
               </CardDescription>
             </div>
             <Button
@@ -140,6 +152,47 @@ export function FreePracticeView({
 
       {/* Real-time Timbre Analyzer & A/B Lab */}
       <TimbreLabCard echoCancellation={echoCancellation} />
+
+      {/* L0 Zero-Foundation Enlightenment Cards */}
+      <div className="space-y-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-100">
+            L0 零基础启蒙（不用懂乐理 · 6 节小课）
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            包含听高低、分清音高与音量、正反示范、声音电梯滑音、录音交替对比
+          </p>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+          {L0_LESSONS.map((l) => {
+            const done = completedL0.includes(l.id);
+            return (
+              <Card
+                key={l.id}
+                className="border-slate-800/90 hover:border-emerald-500/40 transition-colors"
+              >
+                <CardContent className="p-3.5 flex flex-col justify-between gap-2.5 h-full">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <Badge variant={done ? 'default' : 'ai'}>
+                        {done ? `✓ ${l.id}` : l.id}
+                      </Badge>
+                      <span className="text-[11px] text-slate-400">
+                        {l.needsMic ? '轻声开麦' : '不用开麦'}
+                      </span>
+                    </div>
+                    <div className="text-sm font-semibold text-slate-100">{l.title}</div>
+                    <p className="text-xs text-slate-400 leading-relaxed">{l.subtitle}</p>
+                  </div>
+                  <Button size="sm" variant="secondary" className="w-full" onClick={() => onStartL0(l.id)}>
+                    <Play className="h-3.5 w-3.5" /> {done ? '再复习一次' : '开始这节'}
+                  </Button>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      </div>
 
       {/* L1 - L3 Stages */}
       <div className="space-y-3">

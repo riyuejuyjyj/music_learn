@@ -1,7 +1,8 @@
 import { DEFAULT_VOCAL_RANGE, type VocalRange } from '@/audio/musicTheory';
 import type { ReferenceTimbre } from '@/audio/pianoSynth';
 import type { AcousticReport } from '@/audio/acousticAnalyzer';
-import type { LessonPrescription, MelodySong } from '@/data/curriculum';
+import type { L0LessonId, LessonPrescription, MelodySong } from '@/data/curriculum';
+import { normalizeStruggleIds } from '@/data/curriculum';
 
 export interface UserProfile {
   onboardingCompleted: boolean;
@@ -9,6 +10,7 @@ export interface UserProfile {
   goalNote: string;
   vocalRange: VocalRange;
   baselineReport?: AcousticReport;
+  completedL0?: L0LessonId[];
 }
 
 export interface LessonPlan {
@@ -96,6 +98,7 @@ export function loadProfile(): UserProfile {
     struggles: [],
     goalNote: '',
     vocalRange: { ...DEFAULT_VOCAL_RANGE },
+    completedL0: [],
   };
   try {
     const raw = localStorage.getItem(KEYS.PROFILE);
@@ -104,6 +107,8 @@ export function loadProfile(): UserProfile {
     return {
       ...fallback,
       ...parsed,
+      struggles: normalizeStruggleIds(parsed.struggles ?? []),
+      completedL0: Array.isArray(parsed.completedL0) ? parsed.completedL0 : [],
       vocalRange: parsed.vocalRange
         ? { ...DEFAULT_VOCAL_RANGE, ...parsed.vocalRange }
         : fallback.vocalRange,

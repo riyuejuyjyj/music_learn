@@ -384,6 +384,7 @@ export interface ExecutableDrill {
 }
 
 export const STRUGGLE_OPTIONS = [
+  { id: 'no_idea', label: '我完全不知道自己哪里唱得不好，只知道唱得难听' },
   { id: 'cant_find_pitch', label: '听完伴奏找不到起音调' },
   { id: 'sing_flat', label: '唱着唱着越唱越低/跑偏' },
   { id: 'high_strain', label: '高音容易挤卡、喊不上去' },
@@ -391,6 +392,85 @@ export const STRUGGLE_OPTIONS = [
   { id: 'jump_miss', label: '音高大跳（高/低跨度）总够不到' },
   { id: 'ktv_goal', label: '零基础想在 KTV 把常见歌唱准' },
 ] as const;
+
+export type StruggleId = (typeof STRUGGLE_OPTIONS)[number]['id'];
+
+export function struggleToLabel(idOrLabel: string): string {
+  const found = STRUGGLE_OPTIONS.find((o) => o.id === idOrLabel || o.label === idOrLabel);
+  return found ? found.label : idOrLabel;
+}
+
+export function normalizeStruggleIds(values: string[]): string[] {
+  const out: string[] = [];
+  for (const v of values) {
+    const found = STRUGGLE_OPTIONS.find((o) => o.id === v || o.label === v);
+    const id = found ? found.id : v;
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
+export type L0LessonId = 'L0-1' | 'L0-2' | 'L0-3' | 'L0-4' | 'L0-5' | 'L0-6';
+
+export interface L0LessonMeta {
+  id: L0LessonId;
+  shortStep: string;
+  title: string;
+  subtitle: string;
+  needsMic: boolean;
+  minutes: number;
+}
+
+export const L0_LESSONS: L0LessonMeta[] = [
+  {
+    id: 'L0-1',
+    shortStep: '听一听声音的高低',
+    title: 'L0-1 认识声音的高低',
+    subtitle: '不用开麦！先练耳朵分辨两个声音哪个更高、哪个更低',
+    needsMic: false,
+    minutes: 2,
+  },
+  {
+    id: 'L0-2',
+    shortStep: '分清音高和音量',
+    title: 'L0-2 区分「音高」和「音量」+ 正反示范',
+    subtitle: '不用开麦！听懂为什么“喊大声 ≠ 唱得高”，并听懂偏高/偏低/发抖长什么样',
+    needsMic: false,
+    minutes: 2,
+  },
+  {
+    id: 'L0-3',
+    shortStep: '轻松发出自己的声音',
+    title: 'L0-3 认识自己的声音',
+    subtitle: '从平时说话过渡到轻声「嗯——」，不判错、零压力',
+    needsMic: true,
+    minutes: 1,
+  },
+  {
+    id: 'L0-4',
+    shortStep: '让声音像电梯一样升降',
+    title: 'L0-4 声音滑动控制',
+    subtitle: '像坐电梯一样主动把声音慢慢滑高、滑低，学会控制嗓子升降',
+    needsMic: true,
+    minutes: 2,
+  },
+  {
+    id: 'L0-5',
+    shortStep: '试着模仿老师的声音',
+    title: 'L0-5 模仿一个音（录音对比）',
+    subtitle: '听老师唱「呜——」→ 模仿 → 交替回放老师与你的录音，一听就懂怎么调',
+    needsMic: true,
+    minutes: 2,
+  },
+  {
+    id: 'L0-6',
+    shortStep: '让声音保持稳定',
+    title: 'L0-6 短暂稳住一个音',
+    subtitle: '轻松稳住 1 秒钟，顺利毕业进入正式单音与歌曲训练！',
+    needsMic: true,
+    minutes: 2,
+  },
+];
 
 export function buildDrillFromPrescription(
   prescription: LessonPrescription,

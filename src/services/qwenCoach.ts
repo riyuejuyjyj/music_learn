@@ -1,6 +1,11 @@
 import type { AcousticReport, TrainingStage } from '@/audio/acousticAnalyzer';
 import { classifyVoiceTypeZh, midiToNoteName } from '@/audio/musicTheory';
-import { BEGINNER_MELODIES, type LessonPrescription } from '@/data/curriculum';
+import {
+  BEGINNER_MELODIES,
+  normalizeStruggleIds,
+  struggleToLabel,
+  type LessonPrescription,
+} from '@/data/curriculum';
 import type {
   AppSettings,
   CoachChatMessage,
@@ -259,22 +264,29 @@ export function generateLocalAdaptivePlan(
 ): LessonPlan {
   const range = profile.vocalRange;
   const report = latestReport ?? profile.baselineReport;
-  const isFlat = report?.tendency === 'flat' || profile.struggles.includes('sing_flat');
-  const isSharp = report?.tendency === 'sharp' || profile.struggles.includes('high_strain');
-  const isShaky = (report?.pitchJitterCents ?? 0) > 28 || profile.struggles.includes('breath_shaky');
+  const struggleIds = normalizeStruggleIds(profile.struggles);
+  const isFlat = report?.tendency === 'flat' || struggleIds.includes('sing_flat');
+  const isSharp = report?.tendency === 'sharp' || struggleIds.includes('high_strain');
+  const isShaky = (report?.pitchJitterCents ?? 0) > 28 || struggleIds.includes('breath_shaky');
+  const isPureBeginner = struggleIds.includes('no_idea') || struggleIds.includes('cant_find_pitch');
   const weakInterval = report?.weakIntervals?.[0];
 
-  const greetingParts: string[] = [
-    `你的舒适训练音域在 ${midiToNoteName(range.safeLowMidi)}–${midiToNoteName(range.safeHighMidi)}（${classifyVoiceTypeZh(range)}），所有练习已自动为你移调到最省力的音高。`,
-  ];
-  if (isFlat) {
+  const rangeDesc =
+    range.source === 'measured'
+      ? `你的实测舒适音区在 ${midiToNoteName(range.safeLowMidi)}–${midiToNoteName(range.safeHighMidi)}（${classifyVoiceTypeZh(range)}），所有示范已自动调到最省力的高度。`
+      : '目前先用最温和的通用中音起步（随时可以补测你的个人音域）。';
+
+  const greetingParts: string[] = [rangeDesc];
+  if (isPureBeginner && !report) {
+    greetingParts.push('没关系，什么乐理都不用懂！今天只学会一件事：听清一个声音，用自己的声音轻松找到它。');
+  } else if (isFlat) {
     greetingParts.push('检测到轻微偏低倾向，今天重点用「轻声提颧肌 + 阶梯定音」帮你把音高稳稳托起来。');
   } else if (isSharp) {
     greetingParts.push('检测到轻微偏高/发紧倾向，今天先用「叹气放松降喉」找回松弛准确的中心音。');
   } else if (isShaky) {
-    greetingParts.push('音高整体不错但气息略微抖动，今天先通过慢速稳音把呼吸支撑练稳。');
+    greetingParts.push('音高方向很好，今天先用轻柔慢吐气把长音练稳，不急着唱难歌。');
   } else {
-    greetingParts.push('你具备很好的入门潜质，今天从单音定准平滑过渡到简谱短乐句实战！');
+    greetingParts.push('你具备很好的入门潜质，今天从最简单的单音找到手感，稳住后再进阶！');
   }
 
   const l1Tip = isFlat
@@ -635,9 +647,9 @@ export async function generatePersonalizedPlanWithAI(
   const prompt = `学生刚完成了「入学声音体检」，请你作为他的私人声乐导师，为他量身定制一套「今日 15 分钟零基础私教课表」（3~4 节循序渐进的微关卡）。
 
 【学生档案】
-- 自述困扰：${profile.struggles.length > 0 ? profile.struggles.join('、') : '零基础入门想把歌唱准'}
+- 自述困扰：${profile.struggles.length > 0 ? profile.struggles.map(struggleToLabel).join('、') : '零基础入门想把歌唱准'}
 - 想唱的歌/目标：${profile.goalNote || '先把常见流行歌唱准不跑调'}
-- 实测音域：${midiToNoteName(profile.vocalRange.lowMidi)} ~ ${midiToNoteName(profile.vocalRange.highMidi)}（安全舒适区：${midiToNoteName(profile.vocalRange.safeLowMidi)} ~ ${midiToNoteName(profile.vocalRange.safeHighMidi)}，${classifyVoiceTypeZh(profile.vocalRange)}）
+- 音域状态：${profile.vocalRange.source === 'measured' ? `实测 ${midiToNoteName(profile.vocalRange.lowMidi)} ~ ${midiToNoteName(profile.vocalRange.highMidi)}（安全舒适区：${midiToNoteName(profile.vocalRange.safeLowMidi)} ~ ${midiToNoteName(profile.vocalRange.safeHighMidi)}，${classifyVoiceTypeZh(profile.vocalRange)}）` : '尚未完成音域实测（暂用温和默认中音起步，请勿假装这是实测结果）'}
 - 基线试唱声学体检 JSON：
 ${baselineReport ? JSON.stringify(summarizeReportForPrompt(baselineReport), null, 2) : '（暂未进行基线试唱，按零基础温和起步安排）'}
 
@@ -714,7 +726,7 @@ ${JSON.stringify(summarizeReportForPrompt(report), null, 2)}
 【近期历史表现（供对比进步）】
 ${JSON.stringify(recentTrend)}
 
-【学生自述困扰】${profile.struggles.join('、') || '零基础入门'}
+【学生自述困扰】${profile.struggles.map(struggleToLabel).join('、') || '零基础入门'}
 
 请按以下结构输出通俗易懂的中文指导（Markdown 格式，简洁有力，控制在 350 字以内）：
 1. **本轮亮点与总评**（结合具体数据夸奖真实进步或稳住的音）
@@ -788,7 +800,7 @@ export async function chatWithAiCoach(
 
   const contextSummary = {
     vocalRange: `${midiToNoteName(profile.vocalRange.lowMidi)}-${midiToNoteName(profile.vocalRange.highMidi)} (安全区 ${midiToNoteName(profile.vocalRange.safeLowMidi)}-${midiToNoteName(profile.vocalRange.safeHighMidi)})`,
-    struggles: profile.struggles,
+    struggles: profile.struggles.map(struggleToLabel),
     goalNote: profile.goalNote,
     currentPlanTitle: currentPlan?.stageTitle ?? '未生成',
     currentLessons:

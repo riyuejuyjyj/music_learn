@@ -124,7 +124,13 @@ export function VocalRangeFinder({
     pianoSynth.playNote(startMidi, 1.4, 0.3);
   };
 
-  const previewRange = computeSafeRange(lowMidi, Math.max(lowMidi + 5, highMidi));
+  const measuredSource: 'measured' | 'partial' | 'default' =
+    lowDetected && highDetected
+      ? 'measured'
+      : lowDetected || highDetected
+      ? 'partial'
+      : 'default';
+  const previewRange = computeSafeRange(lowMidi, Math.max(lowMidi + 5, highMidi), measuredSource);
 
   const finishAndSave = () => {
     micRef.current?.stop();
@@ -135,15 +141,19 @@ export function VocalRangeFinder({
   return (
     <Card className="border-slate-800/90 bg-slate-900/80">
       <CardHeader>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <CardTitle className="text-lg">音域摸底测试（Vocal Range Finder）</CardTitle>
+            <CardTitle className="text-lg">找找你最舒服的声音范围</CardTitle>
             <CardDescription className="mt-1">
-              先从舒适中音往下唱找最低稳音，再往上唱找最高稳音，所有训练将自动移调适配你。
+              不用懂乐理、不用喊高音！像平时聊天一样，往下轻哼找最低的舒服音，再往上找最高的舒服音即可。
             </CardDescription>
           </div>
-          <Badge variant="ai">
-            {midiToNoteName(previewRange.lowMidi)} ~ {midiToNoteName(previewRange.highMidi)}
+          <Badge variant={measuredSource === 'measured' ? 'default' : 'secondary'}>
+            {measuredSource === 'measured'
+              ? `实测 ${midiToNoteName(previewRange.lowMidi)} ~ ${midiToNoteName(previewRange.highMidi)}`
+              : measuredSource === 'partial'
+              ? '部分实测'
+              : '等待实测'}
           </Badge>
         </div>
       </CardHeader>
@@ -212,15 +222,15 @@ export function VocalRangeFinder({
 
               {/* Starter reference pitches */}
               <div className="mt-3 flex flex-wrap items-center gap-2">
-                <span className="text-xs text-slate-400">听参考中音起步：</span>
+                <span className="text-xs text-slate-400">不知道怎么起音？点一下听人声示范：</span>
                 <Button size="sm" variant="secondary" onClick={() => applyPresetStarter(48)}>
-                  <Volume2 className="h-3.5 w-3.5" /> 男声起步 C3
+                  <Volume2 className="h-3.5 w-3.5" /> 男声舒服音
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => applyPresetStarter(55)}>
-                  <Volume2 className="h-3.5 w-3.5" /> 通用中音 G3
+                  <Volume2 className="h-3.5 w-3.5" /> 通用中间音
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => applyPresetStarter(60)}>
-                  <Volume2 className="h-3.5 w-3.5" /> 女声起步 C4
+                  <Volume2 className="h-3.5 w-3.5" /> 女声舒服音
                 </Button>
               </div>
 
@@ -302,51 +312,68 @@ export function VocalRangeFinder({
             animate={{ opacity: 1, y: 0 }}
             className="space-y-4"
           >
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-emerald-300 font-semibold">
-                <CheckCircle2 className="h-5 w-5" />
-                你的专属声音档案：{classifyVoiceTypeZh(previewRange)}
+            {measuredSource === 'default' ? (
+              <div className="rounded-2xl border border-amber-500/40 bg-amber-950/25 p-4 space-y-2.5">
+                <div className="text-sm font-semibold text-amber-200">
+                  尚未检测到你的麦克风实测声音
+                </div>
+                <p className="text-xs leading-relaxed text-amber-100/90">
+                  刚才还没有开麦录到你的最低音或最高音，因此我们<strong>不会把默认参考值当成你的真实测量结果</strong>。
+                  你可以返回重新测一下，或者先用温和的默认中音区直接开始启蒙练习，以后随时可以补测。
+                </p>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-900/80 p-3 border border-slate-800">
-                  <div className="text-xs text-slate-400">真实可唱音域</div>
-                  <div className="mt-1 text-lg font-bold font-mono text-white">
-                    {midiToNoteName(previewRange.lowMidi)} ~ {midiToNoteName(previewRange.highMidi)}
+            ) : (
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-emerald-300 font-semibold">
+                    <CheckCircle2 className="h-5 w-5" />
+                    {measuredSource === 'measured'
+                      ? `本次实测声音档案：${classifyVoiceTypeZh(previewRange)}`
+                      : `已记录部分实测音域（${lowDetected ? '最低音已实测' : '最高音已实测'}）`}
                   </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    跨度 {previewRange.highMidi - previewRange.lowMidi} 个半音
+                  <Badge>{measuredSource === 'measured' ? '真实测量' : '部分实测'}</Badge>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-xl bg-slate-900/80 p-3 border border-slate-800">
+                    <div className="text-xs text-slate-400">可唱声音范围</div>
+                    <div className="mt-1 text-lg font-bold font-mono text-white">
+                      {midiToNoteName(previewRange.lowMidi)} ~ {midiToNoteName(previewRange.highMidi)}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      跨度 {previewRange.highMidi - previewRange.lowMidi} 个半音
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-slate-900/80 p-3 border border-emerald-500/30">
+                    <div className="text-xs text-emerald-300">最省力的舒适区</div>
+                    <div className="mt-1 text-lg font-bold font-mono text-emerald-300">
+                      {midiToNoteName(previewRange.safeLowMidi)} ~{' '}
+                      {midiToNoteName(previewRange.safeHighMidi)}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      后续所有示范都会自动调到这里
+                    </div>
                   </div>
                 </div>
-                <div className="rounded-xl bg-slate-900/80 p-3 border border-emerald-500/30">
-                  <div className="text-xs text-emerald-300">安全舒适训练区</div>
-                  <div className="mt-1 text-lg font-bold font-mono text-emerald-300">
-                    {midiToNoteName(previewRange.safeLowMidi)} ~{' '}
-                    {midiToNoteName(previewRange.safeHighMidi)}
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">
-                    自动移调避开挤卡高音区
-                  </div>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => pianoSynth.playNote(previewRange.safeLowMidi, 1.0)}
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> 试听舒适低音
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => pianoSynth.playNote(previewRange.safeHighMidi, 1.0)}
+                  >
+                    <Volume2 className="h-3.5 w-3.5" /> 试听舒适高音
+                  </Button>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => pianoSynth.playNote(previewRange.safeLowMidi, 1.0)}
-                >
-                  <Volume2 className="h-3.5 w-3.5" /> 试听舒适低音
-                </Button>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => pianoSynth.playNote(previewRange.safeHighMidi, 1.0)}
-                >
-                  <Volume2 className="h-3.5 w-3.5" /> 试听舒适高音
-                </Button>
-              </div>
-            </div>
+            )}
 
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-2">
               <Button
                 variant="outline"
                 onClick={() => {
@@ -360,7 +387,7 @@ export function VocalRangeFinder({
                 重新测量
               </Button>
               <Button size="lg" onClick={finishAndSave}>
-                {submitLabel}
+                {measuredSource === 'default' ? '先用默认中音继续' : submitLabel}
               </Button>
             </div>
           </motion.div>

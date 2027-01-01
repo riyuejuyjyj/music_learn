@@ -4,6 +4,8 @@ export interface VocalRange {
   safeLowMidi: number;
   safeHighMidi: number;
   measuredAt: string;
+  /** Distinguish real microphone measurements from default fallback values */
+  source?: 'measured' | 'partial' | 'default';
 }
 
 export const DEFAULT_VOCAL_RANGE: VocalRange = {
@@ -12,6 +14,7 @@ export const DEFAULT_VOCAL_RANGE: VocalRange = {
   safeLowMidi: 50, // D3
   safeHighMidi: 62, // D4
   measuredAt: '',
+  source: 'default',
 };
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
@@ -75,7 +78,11 @@ export function midiToJianpu(midi: number, tonicMidi: number): string {
   return base;
 }
 
-export function computeSafeRange(lowMidi: number, highMidi: number): VocalRange {
+export function computeSafeRange(
+  lowMidi: number,
+  highMidi: number,
+  source: 'measured' | 'partial' | 'default' = 'measured'
+): VocalRange {
   const lo = Math.round(Math.min(lowMidi, highMidi));
   const hi = Math.round(Math.max(lowMidi, highMidi));
   const span = hi - lo;
@@ -88,7 +95,8 @@ export function computeSafeRange(lowMidi: number, highMidi: number): VocalRange 
     highMidi: hi,
     safeLowMidi,
     safeHighMidi,
-    measuredAt: new Date().toISOString(),
+    measuredAt: source === 'default' ? '' : new Date().toISOString(),
+    source,
   };
 }
 

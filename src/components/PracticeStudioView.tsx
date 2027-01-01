@@ -82,6 +82,7 @@ export function PracticeStudioView({
   const [tempoRate, setTempoRate] = useState<0.75 | 1.0>(prescription.tempoRate ?? 1.0);
   const [metronomeOn, setMetronomeOn] = useState<boolean>(settings.metronomeEnabled);
   const [refTimbre, setRefTimbre] = useState<ReferenceTimbre>(settings.referenceTimbre ?? 'voice_u');
+  const [showAdvancedBrief, setShowAdvancedBrief] = useState<boolean>(false);
 
   const selectTimbre = (t: ReferenceTimbre, previewMidi?: number) => {
     setRefTimbre(t);
@@ -523,7 +524,11 @@ export function PracticeStudioView({
         </Button>
         <div className="flex items-center gap-2">
           <Badge variant="ai">{stageLabel[prescription.stage] ?? prescription.stage}</Badge>
-          <Badge variant="secondary">主音 {midiToNoteName(drill.tonicMidi)}</Badge>
+          {!isBaselineMode && (
+            <Badge variant="secondary" className="hidden sm:inline-flex">
+              舒适调 {midiToNoteName(drill.tonicMidi)}
+            </Badge>
+          )}
         </div>
       </div>
 
@@ -534,7 +539,7 @@ export function PracticeStudioView({
       )}
 
       <AnimatePresence mode="wait">
-        {/* PHASE 1: Pre-Drill AI Coaching Brief */}
+        {/* PHASE 1: Pre-Drill AI Coaching Brief (375px Mobile-First: CTA visible above the fold!) */}
         {phase === 'brief' && (
           <motion.div
             key="brief"
@@ -544,128 +549,148 @@ export function PracticeStudioView({
             className="space-y-4"
           >
             <Card className="border-indigo-500/30 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-indigo-950/40">
-              <CardHeader>
+              <CardHeader className="pb-3">
                 <div className="flex items-center gap-2 text-indigo-300 text-xs font-medium">
-                  <Sparkles className="h-4 w-4" /> AI 私人导师 · 课前动作讲解
+                  <Sparkles className="h-4 w-4" />
+                  {isBaselineMode ? '不用懂乐理，轻松跟唱就行' : '老师课前叮嘱'}
                 </div>
-                <CardTitle className="text-xl mt-1">{prescription.title}</CardTitle>
-                <CardDescription>{prescription.goal}</CardDescription>
+                <CardTitle className="text-xl mt-1 leading-snug">{prescription.title}</CardTitle>
+                <CardDescription className="text-slate-300 leading-relaxed">
+                  {prescription.goal}
+                </CardDescription>
               </CardHeader>
-              <CardContent className="space-y-3.5">
-                <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-3.5">
-                  <div className="text-xs font-semibold text-emerald-300">发声与音准要领</div>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-200">
+              <CardContent className="space-y-4">
+                <div className="rounded-xl border border-emerald-500/25 bg-emerald-950/20 p-3.5 space-y-1.5">
+                  <div className="text-xs font-semibold text-emerald-300">怎么做最轻松</div>
+                  <p className="text-sm leading-relaxed text-slate-200">
                     {prescription.coachingTip}
                   </p>
-                </div>
-                <div className="rounded-xl border border-cyan-500/25 bg-cyan-950/20 p-3.5">
-                  <div className="text-xs font-semibold text-cyan-300">呼吸与身体动作</div>
-                  <p className="mt-1 text-sm leading-relaxed text-slate-200">
-                    {prescription.breathingCue}
+                  <p className="text-xs leading-relaxed text-cyan-200/90 pt-1">
+                    呼吸小口诀：{prescription.breathingCue}
                   </p>
                 </div>
 
-                {/* Key / Speed / Reference Voice Controls */}
-                <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5 space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
-                    <span className="text-xs text-slate-400">
-                      示范音色（新手推荐人声「呜 u」最易模仿）：
-                    </span>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {(['voice_u', 'voice_a', 'piano'] as ReferenceTimbre[]).map((t) => (
-                        <Button
-                          key={t}
-                          size="sm"
-                          variant={refTimbre === t ? 'default' : 'outline'}
-                          onClick={() => selectTimbre(t, drill.tonicMidi)}
-                        >
-                          {REFERENCE_TIMBRE_LABELS[t]}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
+                {/* Primary CTAs right above the fold on 375px phones! */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <Button variant="secondary" size="lg" className="h-12" onClick={playFullDemo}>
+                    <Volume2 className="h-4 w-4" /> 老师示范
+                  </Button>
+                  <Button size="lg" className="h-12" onClick={startSinging}>
+                    <Mic className="h-4 w-4" /> 轮到我了（开麦）
+                  </Button>
+                </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-slate-400">
-                      调性适配（当前主音 <strong className="text-emerald-300 font-mono">{midiToNoteName(drill.tonicMidi)}</strong>）
+                {/* Collapsible Advanced Controls (Key / Timbre / Speed / Notes) */}
+                <div className="rounded-xl border border-slate-800/90 bg-slate-950/55 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedBrief((v) => !v)}
+                    className="w-full flex items-center justify-between px-3.5 py-2.5 text-xs text-slate-400 hover:text-slate-200 cursor-pointer"
+                  >
+                    <span>
+                      调音 / 示范音色 / 乐理细节（默认已自动适配你，通常不用改）
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setTransposeOffset((v) => Math.max(-6, v - 1))}
-                      >
-                        降半音
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => setTransposeOffset(0)}
-                      >
-                        适配我的音域
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setTransposeOffset((v) => Math.min(6, v + 1))}
-                      >
-                        升半音
-                      </Button>
-                    </div>
-                  </div>
+                    {showAdvancedBrief ? (
+                      <ChevronUp className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4 shrink-0" />
+                    )}
+                  </button>
 
-                  {drill.mode === 'melody' && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
-                      <div className="flex items-center gap-1.5">
-                        <Gauge className="h-3.5 w-3.5 text-slate-400" />
-                        <span className="text-xs text-slate-400">速度：</span>
-                        <Button
-                          size="sm"
-                          variant={tempoRate === 0.75 ? 'default' : 'outline'}
-                          onClick={() => setTempoRate(0.75)}
-                        >
-                          0.75x 慢练
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={tempoRate === 1.0 ? 'default' : 'outline'}
-                          onClick={() => setTempoRate(1.0)}
-                        >
-                          1.0x 原速
-                        </Button>
+                  {showAdvancedBrief && (
+                    <div className="px-3.5 pb-3.5 pt-1 space-y-3 border-t border-slate-800/80">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs text-slate-400">示范音色：</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(['voice_u', 'voice_a', 'piano'] as ReferenceTimbre[]).map((t) => (
+                            <Button
+                              key={t}
+                              size="sm"
+                              variant={refTimbre === t ? 'default' : 'outline'}
+                              onClick={() => selectTimbre(t, drill.tonicMidi)}
+                            >
+                              {REFERENCE_TIMBRE_LABELS[t]}
+                            </Button>
+                          ))}
+                        </div>
                       </div>
-                      <Button
-                        size="sm"
-                        variant={metronomeOn ? 'secondary' : 'outline'}
-                        onClick={() => setMetronomeOn((v) => !v)}
-                      >
-                        节拍器：{metronomeOn ? '开' : '关'}
-                      </Button>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                        <span className="text-xs text-slate-400">
+                          调性微调（当前{' '}
+                          <strong className="text-emerald-300 font-mono">
+                            {midiToNoteName(drill.tonicMidi)}
+                          </strong>
+                          ）
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setTransposeOffset((v) => Math.max(-6, v - 1))}
+                          >
+                            降半音
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => setTransposeOffset(0)}
+                          >
+                            还原舒适调
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setTransposeOffset((v) => Math.min(6, v + 1))}
+                          >
+                            升半音
+                          </Button>
+                        </div>
+                      </div>
+
+                      {drill.mode === 'melody' && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/70">
+                          <div className="flex items-center gap-1.5">
+                            <Gauge className="h-3.5 w-3.5 text-slate-400" />
+                            <Button
+                              size="sm"
+                              variant={tempoRate === 0.75 ? 'default' : 'outline'}
+                              onClick={() => setTempoRate(0.75)}
+                            >
+                              0.75x 慢练
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant={tempoRate === 1.0 ? 'default' : 'outline'}
+                              onClick={() => setTempoRate(1.0)}
+                            >
+                              1.0x 原速
+                            </Button>
+                          </div>
+                          <Button
+                            size="sm"
+                            variant={metronomeOn ? 'secondary' : 'outline'}
+                            onClick={() => setMetronomeOn((v) => !v)}
+                          >
+                            节拍器：{metronomeOn ? '开' : '关'}
+                          </Button>
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {drill.steps.map((s) => (
+                          <span
+                            key={s.id}
+                            className="rounded-lg border border-slate-800 bg-slate-900/90 px-2 py-1 text-xs font-mono text-slate-300"
+                          >
+                            {s.lyric ? `${s.lyric} ` : ''}
+                            <span className="text-emerald-300 font-semibold">{s.jianpu}</span>
+                            <span className="ml-1 text-[10px] text-slate-500">{s.noteName}</span>
+                          </span>
+                        ))}
+                      </div>
                     </div>
                   )}
-                </div>
-
-                {/* Preview melody notes */}
-                <div className="flex flex-wrap gap-1.5">
-                  {drill.steps.map((s) => (
-                    <span
-                      key={s.id}
-                      className="rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1 text-xs font-mono text-slate-300"
-                    >
-                      {s.lyric ? `${s.lyric} ` : ''}
-                      <span className="text-emerald-300 font-semibold">{s.jianpu}</span>
-                      <span className="ml-1 text-[10px] text-slate-500">{s.noteName}</span>
-                    </span>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap gap-2.5 pt-2">
-                  <Button variant="secondary" size="lg" onClick={playFullDemo}>
-                    <Volume2 className="h-4 w-4" /> 先听一遍示范
-                  </Button>
-                  <Button size="lg" className="flex-1" onClick={startSinging}>
-                    <Mic className="h-4 w-4" /> 开启麦克风 · 开始带练
-                  </Button>
                 </div>
               </CardContent>
             </Card>

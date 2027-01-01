@@ -11,7 +11,7 @@ import {
 import type { AcousticReport } from '@/audio/acousticAnalyzer';
 import type { VocalRange } from '@/audio/musicTheory';
 import { pianoSynth, type ReferenceTimbre } from '@/audio/pianoSynth';
-import type { LessonPrescription, MelodySong } from '@/data/curriculum';
+import type { L0LessonId, LessonPrescription, MelodySong } from '@/data/curriculum';
 import { generateLocalAdaptivePlan } from '@/services/qwenCoach';
 import {
   clearAllUserData,
@@ -35,6 +35,7 @@ import {
 } from '@/services/storage';
 import { CoachChatView } from '@/components/CoachChatView';
 import { FreePracticeView } from '@/components/FreePracticeView';
+import { L0EnlightenmentView } from '@/components/L0EnlightenmentView';
 import { OnboardingView } from '@/components/OnboardingView';
 import { PracticeStudioView } from '@/components/PracticeStudioView';
 import { ProgressView } from '@/components/ProgressView';
@@ -68,6 +69,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<TabKey>('today');
   const [activeDrill, setActiveDrill] = useState<LessonPrescription | null>(null);
+  const [activeL0, setActiveL0] = useState<L0LessonId | null>(null);
   const [openRangeInFree, setOpenRangeInFree] = useState(false);
   const [pendingChatPrompt, setPendingChatPrompt] = useState<string | undefined>(undefined);
   const [showOnboarding, setShowOnboarding] = useState<boolean>(!loadProfile().onboardingCompleted);
@@ -80,13 +82,30 @@ export default function App() {
     pianoSynth.setTimbre(settings.referenceTimbre ?? 'voice_u');
   }, [settings.referenceTimbre]);
 
-  const handleFinishOnboarding = (nextProfile: UserProfile, nextPlan: LessonPlan) => {
+  const handleFinishOnboarding = (
+    nextProfile: UserProfile,
+    nextPlan: LessonPlan,
+    startL0Directly = false
+  ) => {
     setProfile(nextProfile);
     saveProfile(nextProfile);
     setPlan(nextPlan);
     saveLessonPlan(nextPlan);
     setShowOnboarding(false);
     setActiveTab('today');
+    if (startL0Directly) {
+      setActiveL0('L0-1');
+    }
+  };
+
+  const handleCompleteL0Lesson = (lessonId: L0LessonId) => {
+    setProfile((prev) => {
+      const cur = prev.completedL0 ?? [];
+      if (cur.includes(lessonId)) return prev;
+      const next = { ...prev, completedL0: [...cur, lessonId] };
+      saveProfile(next);
+      return next;
+    });
   };
 
   const handleUpdateRange = (range: VocalRange) => {
@@ -177,6 +196,7 @@ export default function App() {
             type="button"
             onClick={() => {
               setActiveDrill(null);
+              setActiveL0(null);
               if (!showOnboarding) setActiveTab('today');
             }}
             className="flex items-center gap-2.5 cursor-pointer"
@@ -191,7 +211,7 @@ export default function App() {
           </button>
 
           {/* Desktop Navigation */}
-          {!showOnboarding && !activeDrill && (
+          {!showOnboarding && !activeDrill && !activeL0 && (
             <nav className="hidden sm:flex items-center gap-1">
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -248,6 +268,19 @@ export default function App() {
               onOpenSettings={() => setActiveTab('settings')}
             />
           )
+        ) : activeL0 ? (
+          <L0EnlightenmentView
+            initialLessonId={activeL0}
+            completedIds={profile.completedL0 ?? []}
+            vocalRange={profile.vocalRange}
+            echoCancellation={settings.echoCancellation}
+            onCompleteLesson={handleCompleteL0Lesson}
+            onFinishAllL0={() => {
+              setActiveL0(null);
+              setActiveTab('today');
+            }}
+            onBack={() => setActiveL0(null)}
+          />
         ) : activeDrill ? (
           <PracticeStudioView
             prescription={activeDrill}
@@ -281,6 +314,7 @@ export default function App() {
                   records={records}
                   settings={settings}
                   onStartLesson={(lesson) => setActiveDrill(lesson)}
+                  onStartL0={(id) => setActiveL0(id)}
                   onPlanUpdated={handlePlanUpdated}
                   onOpenChat={(prompt) => {
                     if (prompt) setPendingChatPrompt(prompt);
@@ -299,9 +333,11 @@ export default function App() {
                   vocalRange={profile.vocalRange}
                   echoCancellation={settings.echoCancellation}
                   customSongs={customSongs}
+                  completedL0={profile.completedL0 ?? []}
                   onSaveCustomSongs={handleSaveCustomSongs}
                   onUpdateRange={handleUpdateRange}
                   onStartDrill={(rx) => setActiveDrill(rx)}
+                  onStartL0={(id) => setActiveL0(id)}
                   initialShowRangeFinder={openRangeInFree}
                 />
               )}
@@ -345,7 +381,7 @@ export default function App() {
       </main>
 
       {/* Mobile Bottom Navigation */}
-      {!showOnboarding && !activeDrill && (
+      {!showOnboarding && !activeDrill && !activeL0 && (
         <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-800/90 bg-[#0b1020]/95 backdrop-blur-xl sm:hidden pb-[env(safe-area-inset-bottom)]">
           <div className="grid grid-cols-5 h-16">
             {NAV_ITEMS.map((item) => {

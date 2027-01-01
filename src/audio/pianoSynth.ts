@@ -260,6 +260,98 @@ class ReferenceSynth {
       this.activeTimers.push(t);
     });
   }
+
+  /**
+   * Pedagogical audio demonstrations for absolute beginners:
+   * - 'volume_only': same pitch, soft -> loud (teaches volume != pitch)
+   * - 'pitch_glide': same gentle volume, low -> high glide (teaches how pitch rises)
+   * - 'good': steady accurate target note
+   * - 'flat': noticeably flat (-70 cents) so ear connects "flat" to curve below green
+   * - 'sharp': noticeably sharp (+70 cents)
+   * - 'shaky': unsteady wavering pitch (±45 cents) so ear connects "shaky breath"
+   */
+  playPedagogyDemo(
+    kind: 'volume_only' | 'pitch_glide' | 'good' | 'flat' | 'sharp' | 'shaky',
+    baseMidi = 57
+  ): void {
+    const ctx = this.ensureContext();
+    const now = ctx.currentTime + 0.02;
+    const baseFreq = midiToFreq(baseMidi);
+    const dur = 1.6;
+    const endTime = now + dur + 0.15;
+
+    const master = ctx.createGain();
+    master.connect(ctx.destination);
+
+    const src = ctx.createOscillator();
+    src.type = 'sawtooth';
+
+    const fund = ctx.createOscillator();
+    fund.type = 'sine';
+
+    if (kind === 'volume_only') {
+      src.frequency.setValueAtTime(baseFreq, now);
+      fund.frequency.setValueAtTime(baseFreq, now);
+      master.gain.setValueAtTime(0.04, now);
+      master.gain.linearRampToValueAtTime(0.36, now + dur * 0.8);
+      master.gain.exponentialRampToValueAtTime(0.0001, endTime);
+    } else if (kind === 'pitch_glide') {
+      const highFreq = midiToFreq(baseMidi + 5);
+      src.frequency.setValueAtTime(baseFreq, now);
+      src.frequency.exponentialRampToValueAtTime(highFreq, now + dur * 0.85);
+      fund.frequency.setValueAtTime(baseFreq, now);
+      fund.frequency.exponentialRampToValueAtTime(highFreq, now + dur * 0.85);
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.24, now + 0.08);
+      master.gain.setValueAtTime(0.24, now + dur - 0.06);
+      master.gain.exponentialRampToValueAtTime(0.0001, endTime);
+    } else {
+      const shiftSemi = kind === 'flat' ? -0.7 : kind === 'sharp' ? 0.7 : 0;
+      const targetFreq = midiToFreq(baseMidi + shiftSemi);
+      src.frequency.setValueAtTime(targetFreq, now);
+      fund.frequency.setValueAtTime(targetFreq, now);
+      master.gain.setValueAtTime(0.0001, now);
+      master.gain.linearRampToValueAtTime(0.26, now + 0.08);
+      master.gain.setValueAtTime(0.25, now + dur - 0.08);
+      master.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+      if (kind === 'shaky') {
+        const wobble = ctx.createOscillator();
+        const wobbleGain = ctx.createGain();
+        wobble.type = 'sine';
+        wobble.frequency.setValueAtTime(4.2, now);
+        wobbleGain.gain.setValueAtTime(targetFreq * 0.032, now); // ~±55c obvious wobble
+        wobble.connect(wobbleGain);
+        wobbleGain.connect(src.frequency);
+        wobbleGain.connect(fund.frequency);
+        wobble.start(now);
+        wobble.stop(endTime + 0.02);
+      }
+    }
+
+    // Warm 'u' vowel filter so it sounds human and clear
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(1600, now);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(360, now);
+    bp.Q.setValueAtTime(4.5, now);
+
+    const fGain = ctx.createGain();
+    fGain.gain.setValueAtTime(0.45, now);
+
+    src.connect(lp);
+    lp.connect(bp);
+    bp.connect(master);
+    fund.connect(fGain);
+    fGain.connect(master);
+
+    src.start(now);
+    fund.start(now);
+    src.stop(endTime + 0.02);
+    fund.stop(endTime + 0.02);
+  }
 }
 
 export const pianoSynth = new ReferenceSynth();

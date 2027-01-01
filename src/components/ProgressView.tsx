@@ -93,13 +93,23 @@ export function ProgressView({ profile, records }: ProgressViewProps) {
               <Award className="h-4 w-4 text-emerald-400" />
               个人音域档案
             </CardTitle>
-            <Badge variant="ai">{classifyVoiceTypeZh(profile.vocalRange)}</Badge>
+            <Badge variant={profile.vocalRange.source === 'measured' ? 'default' : 'secondary'}>
+              {profile.vocalRange.source === 'measured'
+                ? `实测 · ${classifyVoiceTypeZh(profile.vocalRange)}`
+                : '尚未实测（默认中音）'}
+            </Badge>
           </div>
           <CardDescription>
-            真实音域 {midiToNoteName(profile.vocalRange.lowMidi)} ~{' '}
-            {midiToNoteName(profile.vocalRange.highMidi)} ｜ 舒适训练区{' '}
-            {midiToNoteName(profile.vocalRange.safeLowMidi)} ~{' '}
-            {midiToNoteName(profile.vocalRange.safeHighMidi)}
+            {profile.vocalRange.source === 'measured' ? (
+              <>
+                实测音域 {midiToNoteName(profile.vocalRange.lowMidi)} ~{' '}
+                {midiToNoteName(profile.vocalRange.highMidi)} ｜ 舒适训练区{' '}
+                {midiToNoteName(profile.vocalRange.safeLowMidi)} ~{' '}
+                {midiToNoteName(profile.vocalRange.safeHighMidi)}
+              </>
+            ) : (
+              '完成「音域摸底」后这里将展示你的真实声音范围（当前仅使用温和默认中音参考）。'
+            )}
           </CardDescription>
         </CardHeader>
         <CardContent>

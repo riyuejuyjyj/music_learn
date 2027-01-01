@@ -8,6 +8,8 @@ import {
 import {
   BEGINNER_MELODIES,
   buildDrillFromPrescription,
+  L0_LESSONS,
+  normalizeStruggleIds,
   parseJianpuChorus,
 } from '@/data/curriculum';
 import { DEFAULT_VOCAL_RANGE } from '@/audio/musicTheory';
@@ -71,5 +73,24 @@ describe('AI Coach Prescription Parser & Fallback', () => {
       );
       expect(drill.steps.length).toBe(song.notes.length);
     }
+  });
+
+  it('normalizes Chinese and English struggle IDs so local adaptive plan respects user choices', () => {
+    expect(L0_LESSONS.length).toBe(6);
+    const normalized = normalizeStruggleIds([
+      '唱着唱着越唱越低/跑偏',
+      'no_idea',
+      'sing_flat',
+    ]);
+    expect(normalized).toEqual(['sing_flat', 'no_idea']);
+
+    const flatPlan = generateLocalAdaptivePlan({
+      onboardingCompleted: true,
+      struggles: ['唱着唱着越唱越低/跑偏'],
+      goalNote: '',
+      vocalRange: DEFAULT_VOCAL_RANGE,
+    });
+    expect(flatPlan.lessons[0].coachingTip).toContain('颧肌');
+    expect(flatPlan.coachGreeting).toContain('通用中音');
   });
 });
